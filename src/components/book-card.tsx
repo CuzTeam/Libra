@@ -17,7 +17,7 @@ interface BookCardProps {
 
 function coverProxy(url: string) {
   if (!url) return "";
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+  return `/api/cover?w=200&q=70&url=${encodeURIComponent(url)}`;
 }
 
 export function BookCard({

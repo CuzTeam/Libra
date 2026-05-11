@@ -34,7 +34,7 @@ function getCredential() {
 
 function coverProxy(url: string) {
   if (!url) return "";
-  return `/api/cover?url=${encodeURIComponent(url)}`;
+  return `/api/cover?w=400&q=80&url=${encodeURIComponent(url)}`;
 }
 
 export default function BookDetailPage({
