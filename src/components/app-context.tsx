@@ -70,6 +70,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   function setSubject(s: string) {
+    if (s === subject) {
+      setSubjectRaw("");
+      setGradeRaw("");
+      setPublisher("");
+      setBooks([]);
+      return;
+    }
     setSubjectRaw(s);
     setGradeRaw("");
     setPublisher("");
@@ -77,6 +84,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function setGrade(g: string) {
+    if (g === grade) {
+      setGradeRaw("");
+      setPublisher("");
+      fetchBooks(subject, "");
+      return;
+    }
     setGradeRaw(g);
     setPublisher("");
     fetchBooks(subject, g);

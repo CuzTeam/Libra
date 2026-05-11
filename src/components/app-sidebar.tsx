@@ -96,7 +96,7 @@ export function AppSidebar() {
                                   <SidebarMenuSubItem key={p}>
                                     <SidebarMenuSubButton
                                       isActive={publisher === p}
-                                      onClick={() => setPublisher(p)}
+                                      onClick={() => setPublisher(publisher === p ? "" : p)}
                                       size="sm"
                                     >
                                       {p}
