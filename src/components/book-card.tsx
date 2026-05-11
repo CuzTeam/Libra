@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { coverStatic, coverFallback } from "@/lib/cover-url";
 import Link from "next/link";
 
 interface BookCardProps {
@@ -16,11 +18,6 @@ interface BookCardProps {
   index?: number;
 }
 
-function coverProxy(url: string) {
-  if (!url) return "";
-  return `/api/cover?w=200&q=70&url=${encodeURIComponent(url)}`;
-}
-
 export function BookCard({
   id,
   title,
@@ -32,6 +29,8 @@ export function BookCard({
   index = 0,
 }: BookCardProps) {
   const isAboveFold = index < 6;
+  const [src, setSrc] = useState(cover_url ? coverStatic(cover_url, "sm") : "");
+
   return (
     <Link href={`/books/${id}`}>
       <Card className="h-full hover:shadow-lg transition-shadow cursor-pointer overflow-hidden">
@@ -39,12 +38,13 @@ export function BookCard({
           <div className="aspect-[3/4] bg-muted">
             {cover_url ? (
               <img
-                src={coverProxy(cover_url)}
+                src={src}
                 alt={title}
                 className="size-full object-cover"
                 loading={isAboveFold ? "eager" : "lazy"}
                 decoding="async"
                 fetchPriority={isAboveFold ? "high" : "low"}
+                onError={() => setSrc(coverFallback(cover_url, "sm"))}
               />
             ) : (
               <div className="size-full flex items-center justify-center text-muted-foreground text-xs">

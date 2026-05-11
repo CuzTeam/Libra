@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { coverStatic, coverFallback } from "@/lib/cover-url";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
@@ -34,7 +35,7 @@ function getCredential() {
 
 function coverProxy(url: string) {
   if (!url) return "";
-  return `/api/cover?w=400&q=80&url=${encodeURIComponent(url)}`;
+  return coverStatic(url, "lg");
 }
 
 export default function BookDetailPage({
@@ -128,6 +129,7 @@ export default function BookDetailPage({
                   src={coverProxy(book.cover_url)}
                   alt={book.title}
                   className="w-48 h-auto rounded-lg shadow"
+                  onError={(e) => { e.currentTarget.src = coverFallback(book.cover_url, "lg"); }}
                 />
               ) : (
                 <div className="w-48 aspect-[3/4] bg-muted rounded-lg flex items-center justify-center text-muted-foreground text-xs">

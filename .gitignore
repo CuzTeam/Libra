@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# prebuilt covers (generated in CI)
+public/covers/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel

@@ -26,6 +26,12 @@ jobs:
         with:
           version: 10
 
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prebuild covers
+        run: node scripts/prebuild-covers.mjs
+
       - name: Install Vercel CLI
         run: pnpm add -g vercel
 
