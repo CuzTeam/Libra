@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
 interface AppState {
   subject: string;
@@ -46,6 +46,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
+  const cache = useRef(new Map<string, Book[]>());
 
   useEffect(() => {
     const raw = localStorage.getItem("smartedu_credential");
@@ -54,6 +55,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchBooks = useCallback(async (s: string, g: string) => {
     if (!s) { setBooks([]); return; }
+    const key = `${s}|${g}`;
+    const cached = cache.current.get(key);
+    if (cached) {
+      setBooks(cached);
+      setLoading(false);
+      fetch(`/api/books?subject=${encodeURIComponent(s)}${g ? `&grade=${encodeURIComponent(g)}` : ""}`)
+        .then((r) => r.json())
+        .then((data) => { cache.current.set(key, data); setBooks(data); })
+        .catch(() => {});
+      return;
+    }
     setLoading(true);
     const params = new URLSearchParams();
     params.set("subject", s);
@@ -61,6 +73,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const resp = await fetch(`/api/books?${params}`);
       const data = await resp.json();
+      cache.current.set(key, data);
       setBooks(data);
     } catch {
       setBooks([]);

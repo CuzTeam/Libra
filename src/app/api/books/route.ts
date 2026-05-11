@@ -56,7 +56,9 @@ export async function GET(req: NextRequest) {
 
   if (id) {
     const book = books.find((b) => b.id === id);
-    return NextResponse.json(book ? [book] : []);
+    return NextResponse.json(book ? [book] : [], {
+      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" },
+    });
   }
 
   const normSubject = subject ? normalize(subject, SUBJECT_ALIASES) : null;
@@ -72,5 +74,7 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  return NextResponse.json(results);
+  return NextResponse.json(results, {
+    headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" },
+  });
 }

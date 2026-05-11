@@ -13,6 +13,7 @@ interface BookCardProps {
   volume: string;
   cover_url: string;
   size: number;
+  index?: number;
 }
 
 function coverProxy(url: string) {
@@ -28,7 +29,9 @@ export function BookCard({
   publisher,
   volume,
   cover_url,
+  index = 0,
 }: BookCardProps) {
+  const isAboveFold = index < 6;
   return (
     <Link href={`/books/${id}`}>
       <Card className="h-full hover:shadow-lg transition-shadow cursor-pointer overflow-hidden">
@@ -39,7 +42,9 @@ export function BookCard({
                 src={coverProxy(cover_url)}
                 alt={title}
                 className="size-full object-cover"
-                loading="lazy"
+                loading={isAboveFold ? "eager" : "lazy"}
+                decoding="async"
+                fetchPriority={isAboveFold ? "high" : "low"}
               />
             ) : (
               <div className="size-full flex items-center justify-center text-muted-foreground text-xs">

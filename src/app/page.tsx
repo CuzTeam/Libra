@@ -55,8 +55,8 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {filtered.map((book) => (
-              <BookCard key={book.id} {...book} />
+            {filtered.map((book, i) => (
+              <BookCard key={book.id} {...book} index={i} />
             ))}
           </div>
         )}
