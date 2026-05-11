@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(resp.body, {
     headers: {
       "Content-Type": resp.headers.get("Content-Type") || "image/jpeg",
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
 }
