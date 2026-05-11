@@ -1,0 +1,149 @@
+"use client";
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
+} from "@/components/ui/sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/components/theme-provider";
+import { useApp } from "@/components/app-context";
+import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon } from "lucide-react";
+
+const SUBJECT_GRADES: Record<string, string[]> = {
+  语文: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
+  数学: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
+  英语: ["三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
+  物理: ["八年级","九年级","高一","高二","高三"],
+  化学: ["九年级","高一","高二","高三"],
+  生物: ["七年级","八年级","高一","高二","高三"],
+  历史: ["七年级","八年级","九年级","高一","高二","高三"],
+  地理: ["七年级","八年级","高一","高二","高三"],
+  道德与法治: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级"],
+  科学: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级"],
+  音乐: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
+  美术: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
+};
+
+const SUBJECTS = Object.keys(SUBJECT_GRADES);
+
+export function AppSidebar() {
+  const { theme, setTheme } = useTheme();
+  const {
+    subject, grade, publisher,
+    setSubject, setGrade, setPublisher,
+    publishers, loggedIn, setLoginOpen, logout,
+  } = useApp();
+
+  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const grades = subject ? SUBJECT_GRADES[subject] || [] : [];
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 px-2 py-2">
+          <BookOpenIcon className="size-5" />
+          <span className="text-lg font-bold">Libra</span>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <ScrollArea className="flex-1">
+          <SidebarGroup>
+            <SidebarGroupLabel>教材</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {SUBJECTS.map((s) => (
+                  <SidebarMenuItem key={s}>
+                    <SidebarMenuButton
+                      isActive={subject === s}
+                      onClick={() => setSubject(s)}
+                    >
+                      {s}
+                    </SidebarMenuButton>
+                    {subject === s && grades.length > 0 && (
+                      <SidebarMenuSub>
+                        {grades.map((g) => (
+                          <SidebarMenuSubItem key={g}>
+                            <SidebarMenuSubButton
+                              isActive={grade === g}
+                              onClick={() => setGrade(g)}
+                            >
+                              {g}
+                            </SidebarMenuSubButton>
+                            {grade === g && publishers.length > 0 && (
+                              <SidebarMenuSub>
+                                <SidebarMenuSubItem>
+                                  <SidebarMenuSubButton
+                                    isActive={publisher === ""}
+                                    onClick={() => setPublisher("")}
+                                    size="sm"
+                                  >
+                                    全部出版社
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                                {publishers.map((p) => (
+                                  <SidebarMenuSubItem key={p}>
+                                    <SidebarMenuSubButton
+                                      isActive={publisher === p}
+                                      onClick={() => setPublisher(p)}
+                                      size="sm"
+                                    >
+                                      {p}
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                ))}
+                              </SidebarMenuSub>
+                            )}
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </ScrollArea>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => setTheme(isDark ? "light" : "dark")}>
+              {isDark ? <MoonIcon /> : <SunIcon />}
+              深色模式
+              <Switch
+                checked={isDark}
+                onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                className="ml-auto"
+              />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            {loggedIn ? (
+              <SidebarMenuButton onClick={logout}>
+                <LogOutIcon />
+                退出登录
+              </SidebarMenuButton>
+            ) : (
+              <SidebarMenuButton onClick={() => setLoginOpen(true)}>
+                <LogInIcon />
+                登录
+              </SidebarMenuButton>
+            )}
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

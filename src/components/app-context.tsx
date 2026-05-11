@@ -1,0 +1,120 @@
+"use client";
+
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+
+interface AppState {
+  subject: string;
+  grade: string;
+  publisher: string;
+  loggedIn: boolean;
+  loginOpen: boolean;
+  books: Book[];
+  loading: boolean;
+  publishers: string[];
+  setSubject: (s: string) => void;
+  setGrade: (g: string) => void;
+  setPublisher: (p: string) => void;
+  setLoginOpen: (open: boolean) => void;
+  login: (credential: { access_token: string; mac_key: string }) => void;
+  logout: () => void;
+}
+
+interface Book {
+  id: string;
+  title: string;
+  subject: string;
+  grade: string;
+  publisher: string;
+  volume: string;
+  cover_url: string;
+  size: number;
+}
+
+const AppContext = createContext<AppState | null>(null);
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be inside AppProvider");
+  return ctx;
+}
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [subject, setSubjectRaw] = useState("");
+  const [grade, setGradeRaw] = useState("");
+  const [publisher, setPublisher] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const raw = localStorage.getItem("smartedu_credential");
+    setLoggedIn(!!raw);
+  }, []);
+
+  const fetchBooks = useCallback(async (s: string, g: string) => {
+    if (!s) { setBooks([]); return; }
+    setLoading(true);
+    const params = new URLSearchParams();
+    params.set("subject", s);
+    if (g) params.set("grade", g);
+    try {
+      const resp = await fetch(`/api/books?${params}`);
+      const data = await resp.json();
+      setBooks(data);
+    } catch {
+      setBooks([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  function setSubject(s: string) {
+    setSubjectRaw(s);
+    setGradeRaw("");
+    setPublisher("");
+    fetchBooks(s, "");
+  }
+
+  function setGrade(g: string) {
+    setGradeRaw(g);
+    setPublisher("");
+    fetchBooks(subject, g);
+  }
+
+  function login(credential: { access_token: string; mac_key: string }) {
+    localStorage.setItem("smartedu_credential", JSON.stringify(credential));
+    setLoggedIn(true);
+    setLoginOpen(false);
+  }
+
+  function logout() {
+    localStorage.removeItem("smartedu_credential");
+    setLoggedIn(false);
+  }
+
+  const publishers = subject
+    ? [...new Set(books.map((b) => b.publisher).filter(Boolean))].sort()
+    : [];
+
+  return (
+    <AppContext value={{
+      subject,
+      grade,
+      publisher,
+      loggedIn,
+      loginOpen,
+      books,
+      loading,
+      publishers,
+      setSubject,
+      setGrade,
+      setPublisher,
+      setLoginOpen,
+      login,
+      logout,
+    }}>
+      {children}
+    </AppContext>
+  );
+}
