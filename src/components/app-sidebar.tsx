@@ -19,9 +19,10 @@ import {
 } from "@/components/ui/sidebar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
-import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon, CircleHelpIcon } from "lucide-react";
+import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon, CircleHelpIcon, InfoIcon } from "lucide-react";
 import { startTour } from "@/lib/tour";
 
 function AnimatedSub({ open, children }: { open: boolean; children: React.ReactNode }) {
@@ -74,6 +75,7 @@ export function AppSidebar() {
     publishers, loggedIn, setLoginOpen, logout,
   } = useApp();
   const { setOpenMobile } = useSidebar();
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -81,6 +83,7 @@ export function AppSidebar() {
   const grades = subject ? SUBJECT_GRADES[subject] || [] : [];
 
   return (
+    <>
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2 px-2 py-2">
@@ -179,8 +182,37 @@ export function AppSidebar() {
               </SidebarMenuButton>
             )}
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => setAboutOpen(true)}>
+              <InfoIcon />
+              关于
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
+
+    {aboutOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setAboutOpen(false)}>
+        <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-full max-w-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-3 mb-4">
+            <BookOpenIcon className="size-8" />
+            <div>
+              <h2 className="text-lg font-semibold">Libra</h2>
+              <p className="text-sm text-muted-foreground">不再为了获取教材而担忧</p>
+            </div>
+          </div>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>版本: 1.0.0</p>
+            <p>在线浏览和下载智慧教育平台教材</p>
+            <p>数据来源: 国家中小学智慧教育平台</p>
+          </div>
+          <Button variant="outline" className="w-full mt-4" onClick={() => setAboutOpen(false)}>
+            关闭
+          </Button>
+        </div>
+      </div>
+    )}
+  </>
   );
 }

@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Libra — 智慧教育书库",
+  title: "Libra — 不再为了获取教材而担忧",
   description: "在线浏览和下载智慧教育平台教材",
 };
 
