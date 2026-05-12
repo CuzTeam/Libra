@@ -11,6 +11,7 @@ interface AppState {
   loginOpen: boolean;
   books: Book[];
   loading: boolean;
+  settling: boolean;
   publishers: string[];
   setSubject: (s: string) => void;
   setGrade: (g: string) => void;
@@ -47,6 +48,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const cache = useRef(new Map<string, Book[]>());
 
   useEffect(() => {
@@ -89,7 +92,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fetchBooks("", "");
   }, [fetchBooks]);
 
+  function settle() {
+    setSettling(true);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => setSettling(false), 180);
+  }
+
   function setSubject(s: string) {
+    settle();
     if (s === subject) {
       setSubjectRaw("");
       setGradeRaw("");
@@ -104,6 +114,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function setGrade(g: string) {
+    settle();
     if (g === grade) {
       setGradeRaw("");
       setPublisher("");
@@ -140,6 +151,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loginOpen,
       books,
       loading,
+      settling,
       publishers,
       setSubject,
       setGrade,

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { SearchIcon } from "lucide-react";
 
 export default function Home() {
-  const { subject, grade, publisher, books, loading } = useApp();
+  const { subject, grade, publisher, books, loading, settling } = useApp();
   const [titleFilter, setTitleFilter] = useState("");
 
   const filtered = books.filter((b) => {
@@ -39,7 +39,7 @@ export default function Home() {
       </header>
 
       <div className="p-4">
-        {loading ? (
+        {loading || settling ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <Skeleton key={i} className="aspect-[3/4] rounded-lg" />

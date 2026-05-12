@@ -24,13 +24,23 @@ import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon, CircleHelpIcon 
 import { startTour } from "@/lib/tour";
 
 function AnimatedSub({ open, children }: { open: boolean; children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      const id = requestAnimationFrame(() => setReady(true));
+      return () => cancelAnimationFrame(id);
+    }
+    setReady(false);
+  }, [open]);
+
   return (
     <div
       className="grid transition-[grid-template-rows,opacity] duration-150"
       style={{
-        gridTemplateRows: open ? "1fr" : "0fr",
-        opacity: open ? 1 : 0,
-        transitionTimingFunction: open ? "cubic-bezier(0.0, 0.0, 0.2, 1)" : "cubic-bezier(0.4, 0.0, 1, 1)",
+        gridTemplateRows: ready ? "1fr" : "0fr",
+        opacity: ready ? 1 : 0,
+        transitionTimingFunction: ready ? "cubic-bezier(0.0, 0.0, 0.2, 1)" : "cubic-bezier(0.4, 0.0, 1, 1)",
       }}
     >
       <div className="overflow-hidden">{children}</div>
