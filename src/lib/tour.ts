@@ -3,7 +3,9 @@ import "driver.js/dist/driver.css";
 
 const TOUR_DONE_KEY = "libra_tour_done";
 
-export function startTour() {
+export function startTour(openSidebar?: () => void) {
+  const isMobile = window.innerWidth < 768;
+
   const d = driver({
     showProgress: true,
     animate: true,
@@ -17,6 +19,11 @@ export function startTour() {
     progressText: "{{current}} / {{total}}",
     onDestroyed: () => {
       localStorage.setItem(TOUR_DONE_KEY, "1");
+    },
+    onHighlightStarted: (element) => {
+      if (isMobile && element?.id?.startsWith("tour-") && element.id !== "tour-content") {
+        openSidebar?.();
+      }
     },
     steps: [
       {
@@ -58,11 +65,12 @@ export function startTour() {
     ],
   });
 
+  if (isMobile) openSidebar?.();
   d.drive();
 }
 
-export function startTourIfNew() {
+export function startTourIfNew(openSidebar?: () => void) {
   if (typeof window === "undefined") return;
   if (localStorage.getItem(TOUR_DONE_KEY)) return;
-  setTimeout(() => startTour(), 500);
+  setTimeout(() => startTour(openSidebar), 500);
 }

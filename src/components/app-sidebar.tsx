@@ -15,6 +15,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubItem,
   SidebarMenuSubButton,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
@@ -72,6 +73,7 @@ export function AppSidebar() {
     setSubject, setGrade, setPublisher,
     publishers, loggedIn, setLoginOpen, logout,
   } = useApp();
+  const { setOpenMobile } = useSidebar();
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -148,7 +150,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => startTour()}>
+            <SidebarMenuButton onClick={() => startTour(() => setOpenMobile(true))}>
               <CircleHelpIcon />
               使用教程
             </SidebarMenuButton>

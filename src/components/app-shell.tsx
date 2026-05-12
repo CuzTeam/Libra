@@ -1,21 +1,28 @@
 "use client";
 
 import { useEffect } from "react";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { AppProvider, useApp } from "@/components/app-context";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LoginDialog } from "@/components/login-dialog";
 import { startTourIfNew } from "@/lib/tour";
 
+function TourTrigger() {
+  const { setOpenMobile } = useSidebar();
+
+  useEffect(() => {
+    startTourIfNew(() => setOpenMobile(true));
+  }, [setOpenMobile]);
+
+  return null;
+}
+
 function ShellInner({ children }: { children: React.ReactNode }) {
   const { loginOpen, setLoginOpen, login } = useApp();
 
-  useEffect(() => {
-    startTourIfNew();
-  }, []);
-
   return (
     <SidebarProvider>
+      <TourTrigger />
       <AppSidebar />
       <main id="tour-content" className="flex-1 min-h-screen">{children}</main>
       <LoginDialog
