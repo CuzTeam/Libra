@@ -19,8 +19,12 @@ function loadPdfjs(): Promise<unknown> {
   if (pdfjsLoaded) return pdfjsLoaded;
   const dynamicImport = new Function("url", "return import(url)");
   pdfjsLoaded = (async () => {
-    const pdfjsLib = await dynamicImport(`${PDFJS_CDN}/pdf.min.mjs`);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+    const [pdfjsLib, workerText] = await Promise.all([
+      dynamicImport(`${PDFJS_CDN}/pdf.min.mjs`),
+      fetch(`${PDFJS_CDN}/pdf.worker.min.mjs`).then((r) => r.text()),
+    ]);
+    const workerBlob = new Blob([workerText], { type: "application/javascript" });
+    pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
     return pdfjsLib;
   })();
   return pdfjsLoaded;
