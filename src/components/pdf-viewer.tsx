@@ -17,23 +17,11 @@ let pdfjsLoaded: Promise<unknown> | null = null;
 
 function loadPdfjs(): Promise<unknown> {
   if (pdfjsLoaded) return pdfjsLoaded;
-  pdfjsLoaded = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `${PDFJS_CDN}/pdf.min.mjs`;
-    script.type = "module";
-    const mod = document.createElement("script");
-    mod.type = "module";
-    mod.textContent = `
-      import * as pdfjsLib from "${PDFJS_CDN}/pdf.min.mjs";
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "${PDFJS_CDN}/pdf.worker.min.mjs";
-      window.__pdfjsLib = pdfjsLib;
-      window.dispatchEvent(new Event("pdfjsReady"));
-    `;
-    document.head.appendChild(script);
-    script.onload = () => document.head.appendChild(mod);
-    script.onerror = reject;
-    window.addEventListener("pdfjsReady", () => resolve((window as unknown as Record<string, unknown>).__pdfjsLib), { once: true });
-  });
+  pdfjsLoaded = (async () => {
+    const pdfjsLib = await import(/* webpackIgnore: true */ `${PDFJS_CDN}/pdf.min.mjs`);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/pdf.worker.min.mjs`;
+    return pdfjsLib;
+  })();
   return pdfjsLoaded;
 }
 
