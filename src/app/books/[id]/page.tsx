@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { coverStatic, coverFallback } from "@/lib/cover-url";
+import { toast } from "@/lib/toast";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
@@ -70,13 +71,17 @@ export default function BookDetailPage({
 
   async function handleDownload() {
     if (!credential) return;
+    toast("info", "开始下载...");
     const resp = await fetch(`/api/pdf/${id}`, {
       headers: {
         "x-access-token": credential.access_token,
         "x-mac-key": credential.mac_key,
       },
     });
-    if (!resp.ok) return;
+    if (!resp.ok) {
+      toast("error", "下载失败");
+      return;
+    }
     const blob = await resp.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -84,6 +89,7 @@ export default function BookDetailPage({
     a.download = `${book?.title || id}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
+    toast("success", "下载完成");
   }
 
   if (loading) {

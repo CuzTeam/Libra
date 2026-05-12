@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "@/lib/toast";
 
 interface AppState {
   subject: string;
@@ -54,13 +55,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const fetchBooks = useCallback(async (s: string, g: string) => {
-    if (!s) { setBooks([]); return; }
     const key = `${s}|${g}`;
     const cached = cache.current.get(key);
     if (cached) {
       setBooks(cached);
       setLoading(false);
-      fetch(`/api/books?subject=${encodeURIComponent(s)}${g ? `&grade=${encodeURIComponent(g)}` : ""}`)
+      const params = new URLSearchParams();
+      if (s) params.set("subject", s);
+      if (g) params.set("grade", g);
+      fetch(`/api/books?${params}`)
         .then((r) => r.json())
         .then((data) => { cache.current.set(key, data); setBooks(data); })
         .catch(() => {});
@@ -68,7 +71,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setLoading(true);
     const params = new URLSearchParams();
-    params.set("subject", s);
+    if (s) params.set("subject", s);
     if (g) params.set("grade", g);
     try {
       const resp = await fetch(`/api/books?${params}`);
@@ -82,12 +85,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    fetchBooks("", "");
+  }, [fetchBooks]);
+
   function setSubject(s: string) {
     if (s === subject) {
       setSubjectRaw("");
       setGradeRaw("");
       setPublisher("");
-      setBooks([]);
+      fetchBooks("", "");
       return;
     }
     setSubjectRaw(s);
@@ -117,6 +124,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function logout() {
     localStorage.removeItem("smartedu_credential");
     setLoggedIn(false);
+    toast("success", "已退出登录");
   }
 
   const publishers = subject

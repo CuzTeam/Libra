@@ -20,7 +20,23 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
-import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon } from "lucide-react";
+import { BookOpenIcon, MoonIcon, SunIcon, LogInIcon, LogOutIcon, CircleHelpIcon } from "lucide-react";
+import { startTour } from "@/lib/tour";
+
+function AnimatedSub({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className="grid transition-[grid-template-rows,opacity] duration-150"
+      style={{
+        gridTemplateRows: open ? "1fr" : "0fr",
+        opacity: open ? 1 : 0,
+        transitionTimingFunction: open ? "cubic-bezier(0.0, 0.0, 0.2, 1)" : "cubic-bezier(0.4, 0.0, 1, 1)",
+      }}
+    >
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  );
+}
 
 const SUBJECT_GRADES: Record<string, string[]> = {
   语文: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
@@ -62,7 +78,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <ScrollArea className="flex-1">
-          <SidebarGroup>
+          <SidebarGroup id="tour-subjects">
             <SidebarGroupLabel>教材</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -74,7 +90,7 @@ export function AppSidebar() {
                     >
                       {s}
                     </SidebarMenuButton>
-                    {subject === s && grades.length > 0 && (
+                    <AnimatedSub open={subject === s && grades.length > 0}>
                       <SidebarMenuSub>
                         {grades.map((g) => (
                           <SidebarMenuSubItem key={g}>
@@ -84,7 +100,7 @@ export function AppSidebar() {
                             >
                               {g}
                             </SidebarMenuSubButton>
-                            {grade === g && publishers.length > 0 && (
+                            <AnimatedSub open={grade === g && publishers.length > 0}>
                               <SidebarMenuSub>
                                 <SidebarMenuSubItem>
                                   <SidebarMenuSubButton
@@ -107,11 +123,11 @@ export function AppSidebar() {
                                   </SidebarMenuSubItem>
                                 ))}
                               </SidebarMenuSub>
-                            )}
+                            </AnimatedSub>
                           </SidebarMenuSubItem>
                         ))}
                       </SidebarMenuSub>
-                    )}
+                    </AnimatedSub>
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
@@ -122,6 +138,12 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => startTour()}>
+              <CircleHelpIcon />
+              使用教程
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem id="tour-theme">
             <SidebarMenuButton onClick={() => setTheme(isDark ? "light" : "dark")}>
               {isDark ? <MoonIcon /> : <SunIcon />}
               深色模式
@@ -132,7 +154,7 @@ export function AppSidebar() {
               />
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
+          <SidebarMenuItem id="tour-login">
             {loggedIn ? (
               <SidebarMenuButton onClick={logout}>
                 <LogOutIcon />

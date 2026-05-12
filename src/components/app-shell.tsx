@@ -1,17 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppProvider, useApp } from "@/components/app-context";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LoginDialog } from "@/components/login-dialog";
+import { startTourIfNew } from "@/lib/tour";
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const { loginOpen, setLoginOpen, login } = useApp();
 
+  useEffect(() => {
+    startTourIfNew();
+  }, []);
+
   return (
     <SidebarProvider>
       <AppSidebar />
-      <main className="flex-1 min-h-screen">{children}</main>
+      <main id="tour-content" className="flex-1 min-h-screen">{children}</main>
       <LoginDialog
         open={loginOpen}
         onClose={() => setLoginOpen(false)}

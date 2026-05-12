@@ -128,3 +128,28 @@
     @apply font-sans;
   }
 }
+
+@media (max-width: 640px) {
+  [data-sonner-toaster] {
+    --offset: 16px !important;
+    top: var(--offset) !important;
+    right: var(--offset) !important;
+    bottom: unset !important;
+    left: unset !important;
+  }
+}
+
+[data-sonner-toast][data-removed="true"] {
+  animation: toast-out 200ms ease-out forwards;
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(-8px);
+  }
+}

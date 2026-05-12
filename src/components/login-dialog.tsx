@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/lib/toast";
 
 interface LoginDialogProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function LoginDialog({ open, onClose, onSuccess }: LoginDialogProps) {
         return;
       }
       onSuccess(data);
+      toast("success", "登录成功");
     } catch {
       setError("网络错误");
     } finally {
