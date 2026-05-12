@@ -45,7 +45,8 @@ export function PdfViewer({ bookId, credential, title }: PdfViewerProps) {
 
     async function init() {
       try {
-        const pdfjsLib = await loadPdfjs() as Record<string, unknown>;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const pdfjsLib = await loadPdfjs() as any;
         const resp = await fetch(`/api/pdf/${bookId}`, {
           headers: {
             "x-access-token": credential.access_token,
@@ -59,11 +60,10 @@ export function PdfViewer({ bookId, credential, title }: PdfViewerProps) {
         }
         const arrayBuffer = await resp.arrayBuffer();
         if (cancelled) return;
-        const getDocument = pdfjsLib.getDocument as (opts: unknown) => { promise: Promise<unknown> };
-        const pdf = await getDocument({ data: arrayBuffer }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         if (cancelled) return;
         pdfDocRef.current = pdf;
-        setNumPages((pdf as Record<string, unknown>).numPages as number);
+        setNumPages(pdf.numPages);
       } catch (e) {
         if (!cancelled) setError(`PDF 加载失败: ${e instanceof Error ? e.message : String(e)}`);
       } finally {
@@ -76,18 +76,16 @@ export function PdfViewer({ bookId, credential, title }: PdfViewerProps) {
   }, [bookId, credential.access_token, credential.mac_key]);
 
   const renderPage = useCallback(async (pageNum: number) => {
-    const pdf = pdfDocRef.current as Record<string, unknown> | null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pdf = pdfDocRef.current as any;
     const canvas = canvasRef.current;
     if (!pdf || !canvas) return;
-    const getPage = pdf.getPage as (n: number) => Promise<Record<string, unknown>>;
-    const pdfPage = await getPage(pageNum);
-    const getViewport = pdfPage.getViewport as (opts: { scale: number }) => { width: number; height: number };
-    const viewport = getViewport({ scale });
+    const pdfPage = await pdf.getPage(pageNum);
+    const viewport = pdfPage.getViewport({ scale });
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     const ctx = canvas.getContext("2d");
-    const render = pdfPage.render as (opts: unknown) => { promise: Promise<void> };
-    await render({ canvasContext: ctx, viewport }).promise;
+    await pdfPage.render({ canvasContext: ctx, viewport }).promise;
   }, [scale]);
 
   useEffect(() => {
