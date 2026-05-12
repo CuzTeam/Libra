@@ -131,7 +131,7 @@ export function PdfViewer({ bookId, credential }: PdfViewerProps) {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       <div className="flex items-center justify-center gap-2 py-2 border-b bg-background shrink-0">
         <span className="text-sm tabular-nums">
           {loading ? "加载中..." : `${currentPage} / ${numPages}`}
@@ -150,8 +150,8 @@ export function PdfViewer({ bookId, credential }: PdfViewerProps) {
       </div>
       <div
         ref={containerRef}
-        className="flex-1 overflow-auto relative bg-muted/30"
-        style={{ position: "relative" }}
+        className="flex-1 overflow-auto bg-muted/30"
+        style={{ position: "absolute", top: "49px", left: 0, right: 0, bottom: 0 }}
       >
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center">
