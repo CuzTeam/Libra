@@ -17,9 +17,10 @@ let pdfjsLoaded: Promise<unknown> | null = null;
 
 function loadPdfjs(): Promise<unknown> {
   if (pdfjsLoaded) return pdfjsLoaded;
+  const dynamicImport = new Function("url", "return import(url)");
   pdfjsLoaded = (async () => {
-    const pdfjsLib = await import(/* webpackIgnore: true */ `${PDFJS_CDN}/pdf.min.mjs`);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/pdf.worker.min.mjs`;
+    const pdfjsLib = await dynamicImport(`${PDFJS_CDN}/pdf.min.mjs`);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "";
     return pdfjsLib;
   })();
   return pdfjsLoaded;
@@ -59,8 +60,8 @@ export function PdfViewer({ bookId, credential, title }: PdfViewerProps) {
         if (cancelled) return;
         pdfDocRef.current = pdf;
         setNumPages((pdf as Record<string, unknown>).numPages as number);
-      } catch {
-        if (!cancelled) setError("PDF 加载失败");
+      } catch (e) {
+        if (!cancelled) setError(`PDF 加载失败: ${e instanceof Error ? e.message : String(e)}`);
       } finally {
         if (!cancelled) setLoading(false);
       }

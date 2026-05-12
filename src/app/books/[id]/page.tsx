@@ -48,6 +48,11 @@ export default function BookDetailPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showPdf, setShowPdf] = useState(false);
+  const [credential, setCredential] = useState<{ access_token: string; mac_key: string } | null>(null);
+
+  useEffect(() => {
+    setCredential(getCredential());
+  }, []);
 
   useEffect(() => {
     fetch(`/api/books?id=${id}`)
@@ -62,8 +67,6 @@ export default function BookDetailPage({
       .catch(() => setError("加载失败"))
       .finally(() => setLoading(false));
   }, [id]);
-
-  const credential = getCredential();
 
   async function handleDownload() {
     if (!credential) return;
