@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "@/lib/toast";
 
 interface AppState {
@@ -41,9 +42,13 @@ export function useApp() {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [subject, setSubjectRaw] = useState("");
-  const [grade, setGradeRaw] = useState("");
-  const [publisher, setPublisher] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [subject, setSubjectRaw] = useState(() => searchParams.get("subject") || "");
+  const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
+  const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
   const [loggedIn, setLoggedIn] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
@@ -51,6 +56,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [settling, setSettling] = useState(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const cache = useRef(new Map<string, Book[]>());
+
+  function syncUrl(s: string, g: string, p: string) {
+    const params = new URLSearchParams();
+    if (s) params.set("subject", s);
+    if (g) params.set("grade", g);
+    if (p) params.set("publisher", p);
+    const qs = params.toString();
+    const target = qs ? `/?${qs}` : "/";
+    if (pathname !== "/") {
+      router.push(target);
+    } else {
+      window.history.replaceState(null, "", target);
+    }
+  }
 
   useEffect(() => {
     const raw = localStorage.getItem("smartedu_credential");
@@ -89,7 +108,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetchBooks("", "");
+    const initSubject = searchParams.get("subject") || "";
+    const initGrade = searchParams.get("grade") || "";
+    fetchBooks(initSubject, initGrade);
   }, [fetchBooks]);
 
   function settle() {
@@ -103,13 +124,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (s === subject) {
       setSubjectRaw("");
       setGradeRaw("");
-      setPublisher("");
+      setPublisherRaw("");
+      syncUrl("", "", "");
       fetchBooks("", "");
       return;
     }
     setSubjectRaw(s);
     setGradeRaw("");
-    setPublisher("");
+    setPublisherRaw("");
+    syncUrl(s, "", "");
     fetchBooks(s, "");
   }
 
@@ -117,13 +140,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     settle();
     if (g === grade) {
       setGradeRaw("");
-      setPublisher("");
+      setPublisherRaw("");
+      syncUrl(subject, "", "");
       fetchBooks(subject, "");
       return;
     }
     setGradeRaw(g);
-    setPublisher("");
+    setPublisherRaw("");
+    syncUrl(subject, g, "");
     fetchBooks(subject, g);
+  }
+
+  function setPublisher(p: string) {
+    setPublisherRaw(p);
+    syncUrl(subject, grade, p);
   }
 
   function login(credential: { access_token: string; mac_key: string }) {

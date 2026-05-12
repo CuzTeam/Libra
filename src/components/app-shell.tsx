@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { AppProvider, useApp } from "@/components/app-context";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LoginDialog } from "@/components/login-dialog";
 import { startTourIfNew } from "@/lib/tour";
+import { initCoverManifest } from "@/lib/cover-url";
+
+initCoverManifest();
 
 function TourTrigger() {
   const { setOpenMobile } = useSidebar();
@@ -36,8 +39,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
-      <ShellInner>{children}</ShellInner>
-    </AppProvider>
+    <Suspense>
+      <AppProvider>
+        <ShellInner>{children}</ShellInner>
+      </AppProvider>
+    </Suspense>
   );
 }

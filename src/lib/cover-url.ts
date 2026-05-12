@@ -4,9 +4,38 @@ export function coverHash(url: string): string {
   return CryptoJS.MD5(url).toString();
 }
 
+let manifest: Record<string, boolean> | null | undefined = undefined;
+
+async function loadManifest() {
+  if (manifest !== undefined) return;
+  try {
+    const resp = await fetch("/covers/manifest.json");
+    if (resp.ok) {
+      manifest = await resp.json();
+    } else {
+      manifest = null;
+    }
+  } catch {
+    manifest = null;
+  }
+}
+
+let manifestPromise: Promise<void> | null = null;
+
+export function initCoverManifest() {
+  if (!manifestPromise) {
+    manifestPromise = loadManifest();
+  }
+  return manifestPromise;
+}
+
 export function coverStatic(url: string, size: "sm" | "lg" = "sm"): string {
   if (!url) return "";
-  return `/covers/${size}/${coverHash(url)}.webp`;
+  const hash = coverHash(url);
+  if (manifest && manifest[hash]) {
+    return `/covers/${size}/${hash}.webp`;
+  }
+  return coverFallback(url, size);
 }
 
 export function coverFallback(url: string, size: "sm" | "lg" = "sm"): string {
