@@ -2,9 +2,8 @@
 
 import { Suspense, useEffect } from "react";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
-import { AppProvider, useApp } from "@/components/app-context";
+import { AppProvider } from "@/components/app-context";
 import { AppSidebar } from "@/components/app-sidebar";
-import { LoginDialog } from "@/components/login-dialog";
 import { startTourIfNew } from "@/lib/tour";
 import { initCoverManifest } from "@/lib/cover-url";
 
@@ -21,18 +20,11 @@ function TourTrigger() {
 }
 
 function ShellInner({ children }: { children: React.ReactNode }) {
-  const { loginOpen, setLoginOpen, login } = useApp();
-
   return (
     <SidebarProvider>
       <TourTrigger />
       <AppSidebar />
       <main id="tour-content" className="flex-1 min-h-screen">{children}</main>
-      <LoginDialog
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        onSuccess={login}
-      />
     </SidebarProvider>
   );
 }

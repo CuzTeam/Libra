@@ -2,14 +2,22 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/notify";
+import { logWarn } from "@/lib/log";
+import {
+  clearCredential,
+  isCredentialExpired,
+  readCredential,
+  writeCredential,
+  type Credential,
+} from "@/lib/auth";
 
 interface AppState {
   subject: string;
   grade: string;
   publisher: string;
+  credential: Credential | null;
   loggedIn: boolean;
-  loginOpen: boolean;
   books: Book[];
   loading: boolean;
   settling: boolean;
@@ -17,9 +25,9 @@ interface AppState {
   setSubject: (s: string) => void;
   setGrade: (g: string) => void;
   setPublisher: (p: string) => void;
-  setLoginOpen: (open: boolean) => void;
-  login: (credential: { access_token: string; mac_key: string }) => void;
+  login: (credential: Credential) => void;
   logout: () => void;
+  handleAuthExpired: () => void;
 }
 
 interface Book {
@@ -49,8 +57,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [subject, setSubjectRaw] = useState(() => searchParams.get("subject") || "");
   const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
   const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [credential, setCredential] = useState<Credential | null>(null);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [settling, setSettling] = useState(false);
@@ -72,8 +79,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
-    const raw = localStorage.getItem("smartedu_credential");
-    setLoggedIn(!!raw);
+    const stored = readCredential();
+    if (!stored) return;
+    if (isCredentialExpired(stored)) {
+      // Expired login: drop the credential and every auth cookie.
+      clearCredential();
+      notifyWarning("auth", "登录已过期，请重新登录");
+      return;
+    }
+    setCredential(stored);
   }, []);
 
   const fetchBooks = useCallback(async (s: string, g: string) => {
@@ -87,8 +101,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (g) params.set("grade", g);
       fetch(`/api/books?${params}`)
         .then((r) => r.json())
-        .then((data) => { cache.current.set(key, data); setBooks(data); })
-        .catch(() => {});
+        .then((data) => {
+          if (!Array.isArray(data)) return;
+          cache.current.set(key, data);
+          setBooks(data);
+        })
+        .catch((e: unknown) => logWarn("books", "background refresh failed", e));
       return;
     }
     setLoading(true);
@@ -98,9 +116,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const resp = await fetch(`/api/books?${params}`);
       const data = await resp.json();
+      if (!Array.isArray(data)) {
+        throw new Error(data?.error || `HTTP ${resp.status}`);
+      }
       cache.current.set(key, data);
       setBooks(data);
-    } catch {
+    } catch (e: unknown) {
+      notifyError("books", "教材列表加载失败，请稍后重试", e);
       setBooks([]);
     } finally {
       setLoading(false);
@@ -156,17 +178,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncUrl(subject, grade, p);
   }
 
-  function login(credential: { access_token: string; mac_key: string }) {
-    localStorage.setItem("smartedu_credential", JSON.stringify(credential));
-    setLoggedIn(true);
-    setLoginOpen(false);
+  function clearServerSession() {
+    void fetch("/api/logout", { method: "POST" }).catch((e: unknown) =>
+      logWarn("auth", "logout request failed", e)
+    );
+  }
+
+  function loginUrl(): string {
+    if (!pathname || pathname === "/login") return "/login";
+    return `/login?redirect=${encodeURIComponent(pathname)}`;
+  }
+
+  function login(next: Credential) {
+    writeCredential(next);
+    setCredential(next);
   }
 
   function logout() {
-    localStorage.removeItem("smartedu_credential");
-    setLoggedIn(false);
-    toast("success", "已退出登录");
+    clearCredential();
+    clearServerSession();
+    setCredential(null);
+    notifySuccess("auth", "已退出登录");
   }
+
+  /** Access token rejected by the API: wipe auth state and go to the login page. */
+  function handleAuthExpired() {
+    clearCredential();
+    clearServerSession();
+    setCredential(null);
+    notifyWarning("auth", "登录已过期，请重新登录");
+    router.push(loginUrl());
+  }
+
+  const loggedIn = credential !== null;
 
   const publishers = subject
     ? [...new Set(books.map((b) => b.publisher).filter(Boolean))].sort()
@@ -177,8 +221,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       subject,
       grade,
       publisher,
+      credential,
       loggedIn,
-      loginOpen,
       books,
       loading,
       settling,
@@ -186,9 +230,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSubject,
       setGrade,
       setPublisher,
-      setLoginOpen,
       login,
       logout,
+      handleAuthExpired,
     }}>
       {children}
     </AppContext>
