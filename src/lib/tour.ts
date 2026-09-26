@@ -48,7 +48,7 @@ export function startTour(openSidebar?: () => void) {
         element: "#tour-login",
         popover: {
           title: "登录账号",
-          description: "登录后可下载 PDF 教材",
+          description: "前往登录页面，登录后可下载 PDF 教材",
           side: "right",
           align: "center",
         },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -68,11 +69,12 @@ const SUBJECT_GRADES: Record<string, string[]> = {
 const SUBJECTS = Object.keys(SUBJECT_GRADES);
 
 export function AppSidebar() {
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const {
     subject, grade, publisher,
     setSubject, setGrade, setPublisher,
-    publishers, loggedIn, setLoginOpen, logout,
+    publishers, loggedIn, logout,
   } = useApp();
   const { setOpenMobile } = useSidebar();
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -176,7 +178,7 @@ export function AppSidebar() {
                 退出登录
               </SidebarMenuButton>
             ) : (
-              <SidebarMenuButton onClick={() => setLoginOpen(true)}>
+              <SidebarMenuButton onClick={() => router.push("/login")}>
                 <LogInIcon />
                 登录
               </SidebarMenuButton>

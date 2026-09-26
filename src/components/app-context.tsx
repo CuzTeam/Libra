@@ -8,7 +8,6 @@ import {
   clearCredential,
   isCredentialExpired,
   readCredential,
-  writeCredential,
   type Credential,
 } from "@/lib/auth";
 
@@ -18,7 +17,6 @@ interface AppState {
   publisher: string;
   credential: Credential | null;
   loggedIn: boolean;
-  loginOpen: boolean;
   books: Book[];
   loading: boolean;
   settling: boolean;
@@ -26,8 +24,6 @@ interface AppState {
   setSubject: (s: string) => void;
   setGrade: (g: string) => void;
   setPublisher: (p: string) => void;
-  setLoginOpen: (open: boolean) => void;
-  login: (credential: Credential) => void;
   logout: () => void;
   handleAuthExpired: () => void;
 }
@@ -60,7 +56,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
   const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
   const [credential, setCredential] = useState<Credential | null>(null);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [settling, setSettling] = useState(false);
@@ -187,27 +182,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
-  function login(next: Credential) {
-    writeCredential(next);
-    setCredential(next);
-    setLoginOpen(false);
+  function loginUrl(): string {
+    if (!pathname || pathname === "/login") return "/login";
+    return `/login?redirect=${encodeURIComponent(pathname)}`;
   }
 
   function logout() {
     clearCredential();
     clearServerSession();
     setCredential(null);
-    setLoginOpen(false);
     notifySuccess("auth", "已退出登录");
   }
 
-  /** Access token rejected by the API: wipe local auth state and ask again. */
+  /** Access token rejected by the API: wipe auth state and go to the login page. */
   function handleAuthExpired() {
     clearCredential();
     clearServerSession();
     setCredential(null);
-    setLoginOpen(true);
     notifyWarning("auth", "登录已过期，请重新登录");
+    router.push(loginUrl());
   }
 
   const loggedIn = credential !== null;
@@ -223,7 +216,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       publisher,
       credential,
       loggedIn,
-      loginOpen,
       books,
       loading,
       settling,
@@ -231,8 +223,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSubject,
       setGrade,
       setPublisher,
-      setLoginOpen,
-      login,
       logout,
       handleAuthExpired,
     }}>

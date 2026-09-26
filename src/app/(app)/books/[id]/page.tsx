@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +34,7 @@ export default function BookDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const { credential, handleAuthExpired } = useApp();
   const [book, setBook] = useState<BookDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -156,7 +158,18 @@ export default function BookDetailPage({
                   {downloading ? "准备中..." : "下载教材"}
                 </Button>
               ) : (
-                <p className="text-sm text-muted-foreground">请先登录以下载教材</p>
+                <>
+                  <Button
+                    onClick={() =>
+                      router.push(`/login?redirect=${encodeURIComponent(`/books/${id}`)}`)
+                    }
+                  >
+                    登录后下载
+                  </Button>
+                  <p className="self-center text-sm text-muted-foreground">
+                    请先登录
+                  </p>
+                </>
               )}
             </div>
           </div>
