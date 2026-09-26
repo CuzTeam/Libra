@@ -8,6 +8,7 @@ import {
   clearCredential,
   isCredentialExpired,
   readCredential,
+  writeCredential,
   type Credential,
 } from "@/lib/auth";
 
@@ -24,6 +25,7 @@ interface AppState {
   setSubject: (s: string) => void;
   setGrade: (g: string) => void;
   setPublisher: (p: string) => void;
+  login: (credential: Credential) => void;
   logout: () => void;
   handleAuthExpired: () => void;
 }
@@ -187,6 +189,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return `/login?redirect=${encodeURIComponent(pathname)}`;
   }
 
+  function login(next: Credential) {
+    writeCredential(next);
+    setCredential(next);
+  }
+
   function logout() {
     clearCredential();
     clearServerSession();
@@ -223,6 +230,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSubject,
       setGrade,
       setPublisher,
+      login,
       logout,
       handleAuthExpired,
     }}>

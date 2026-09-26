@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/notify";
 import { describeError } from "@/lib/log";
+import { useApp } from "@/components/app-context";
 import {
   clearCredential,
   isCredentialExpired,
   readCredential,
-  writeCredential,
 } from "@/lib/auth";
 import { ArrowLeftIcon, BookOpenIcon } from "lucide-react";
 
@@ -56,6 +56,7 @@ async function postLogin(payload: Record<string, string>): Promise<{
 function LoginCard() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login } = useApp();
   const redirect = safeRedirect(searchParams.get("redirect"));
 
   const [step, setStep] = useState<Step>("credentials");
@@ -133,7 +134,7 @@ function LoginCard() {
       });
 
       if (ok && data.access_token && data.mac_key) {
-        writeCredential({ access_token: data.access_token, mac_key: data.mac_key });
+        login({ access_token: data.access_token, mac_key: data.mac_key });
         notifySuccess(SCOPE, "登录成功");
         router.replace(redirect);
         return;
@@ -257,12 +258,12 @@ function LoginCard() {
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
       <Suspense
         fallback={<Skeleton className="h-72 w-full max-w-sm rounded-xl" />}
       >
         <LoginCard />
       </Suspense>
-    </main>
+    </div>
   );
 }
