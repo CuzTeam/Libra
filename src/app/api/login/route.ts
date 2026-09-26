@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createSession, getCaptchaImage, authenticate } from "@/lib/smartedu";
+import {
+  createSession,
+  getCaptchaImage,
+  authenticate,
+  SmartEduError,
+} from "@/lib/smartedu";
 import { LOGIN_SESSION_COOKIE } from "@/lib/auth";
+import { logError, logInfo, logWarn } from "@/lib/log";
 
 /**
  * Two-step login:
@@ -12,9 +18,35 @@ import { LOGIN_SESSION_COOKIE } from "@/lib/auth";
  *  2. `POST { phone, password, code }` — submits the captcha the user typed.
  *     On a wrong code a fresh captcha is returned so the user can retry
  *     without re-entering their credentials.
+ *
+ * Responses only ever carry short, user-facing messages. Upstream payloads are
+ * written to the console (`[Libra] login ...`) and never sent to the browser.
  */
 
 const LOGIN_SESSION_MAX_AGE = 300; // seconds
+const SCOPE = "login";
+
+/** smartedu error code (suffix) → short user-facing message. */
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_IDENTIFY_CODE: "验证码错误，请重新输入",
+  IDENTIFY_CODE_EXPIRED: "验证码已过期，请重新获取",
+  PASSWORD_NOT_CORRECT: "用户名或密码错误",
+  LOGIN_NAME_NOT_CORRECT: "手机号或账号不正确",
+  USER_NOT_EXIST: "账号不存在",
+  USER_NOT_FOUND: "账号不存在",
+  ACCOUNT_NOT_EXIST: "账号不存在",
+  ACCOUNT_LOCKED: "账号已被锁定，请稍后再试",
+  ACCOUNT_DISABLED: "账号已被停用",
+};
+
+function authErrorMessage(code: string): string | null {
+  const key = code.split("/").pop() || code;
+  return AUTH_ERROR_MESSAGES[key] || null;
+}
+
+function isCaptchaError(code: string): boolean {
+  return code.includes("INVALID_IDENTIFY_CODE");
+}
 
 interface LoginSession {
   session_id: string;
@@ -84,6 +116,7 @@ async function captchaResponse(
 ): Promise<NextResponse> {
   const { session, captcha } = await createCaptchaSession();
   await setLoginSessionCookie(session, secure);
+  logInfo(SCOPE, `captcha issued (status ${status})${error ? `: ${error}` : ""}`);
   return NextResponse.json(
     { ...(error ? { error } : {}), need_captcha: true, captcha },
     { status }
@@ -95,7 +128,8 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "invalid request body" }, { status: 400 });
+    logWarn(SCOPE, "invalid request body");
+    return NextResponse.json({ error: "请求格式不正确" }, { status: 400 });
   }
 
   const phone = (body.phone || "").trim();
@@ -105,7 +139,7 @@ export async function POST(req: NextRequest) {
 
   if (!phone || !password) {
     return NextResponse.json(
-      { error: "phone and password required" },
+      { error: "请输入手机号和密码" },
       { status: 400 }
     );
   }
@@ -126,7 +160,7 @@ export async function POST(req: NextRequest) {
 
     const session = readLoginSession(req);
     if (!session) {
-      return await captchaResponse("验证码已过期，请重新输入", 409, secure);
+      return await captchaResponse("验证码已过期，请重新获取", 409, secure);
     }
 
     try {
@@ -138,16 +172,25 @@ export async function POST(req: NextRequest) {
         code
       );
       await clearLoginSessionCookie();
+      logInfo(SCOPE, "login succeeded");
       return NextResponse.json(credential);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes("INVALID_IDENTIFY_CODE")) {
-        return await captchaResponse("验证码错误，请重新输入", 401, secure);
+      if (e instanceof SmartEduError) {
+        logWarn(SCOPE, "authenticate rejected", e.code, e.status, e.detail);
+        const message = authErrorMessage(e.code);
+        if (isCaptchaError(e.code)) {
+          return await captchaResponse(message || "验证码错误，请重新输入", 401, secure);
+        }
+        return NextResponse.json(
+          { error: message || "登录失败，请稍后重试", retry: "credentials" },
+          { status: 401 }
+        );
       }
-      return NextResponse.json({ error: msg }, { status: 401 });
+      logError(SCOPE, "authenticate failed", e);
+      return NextResponse.json({ error: "登录失败，请稍后重试" }, { status: 401 });
     }
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `获取验证码失败: ${msg}` }, { status: 502 });
+    logError(SCOPE, "captcha session failed", e);
+    return NextResponse.json({ error: "获取验证码失败，请稍后重试" }, { status: 502 });
   }
 }

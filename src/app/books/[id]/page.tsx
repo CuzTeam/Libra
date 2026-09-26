@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useApp } from "@/components/app-context";
 import { coverStatic, coverFallback } from "@/lib/cover-url";
-import { toast } from "@/lib/toast";
+import { notifyError, notifyInfo, notifySuccess } from "@/lib/notify";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
@@ -49,14 +49,17 @@ export default function BookDetailPage({
           setError("教材未找到");
         }
       })
-      .catch(() => setError("加载失败"))
+      .catch((e: unknown) => {
+        notifyError("book", "教材加载失败，请稍后重试", e);
+        setError("教材加载失败");
+      })
       .finally(() => setLoading(false));
   }, [id]);
 
   async function handleDownload() {
     if (!credential) return;
     setDownloading(true);
-    toast("info", "开始下载...");
+    notifyInfo("download", "开始下载...");
     try {
       const resp = await fetch(`/api/pdf/${id}`, {
         headers: {
@@ -70,7 +73,8 @@ export default function BookDetailPage({
         return;
       }
       if (!resp.ok) {
-        toast("error", "下载失败");
+        const data = await resp.json().catch(() => ({}));
+        notifyError("download", data.error || "下载失败，请稍后重试", `HTTP ${resp.status}`);
         return;
       }
       const blob = await resp.blob();
@@ -80,9 +84,9 @@ export default function BookDetailPage({
       a.download = `${book?.title || id}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      toast("success", "下载完成");
-    } catch {
-      toast("error", "下载失败");
+      notifySuccess("download", "下载完成");
+    } catch (e: unknown) {
+      notifyError("download", "下载失败，请稍后重试", e);
     } finally {
       setDownloading(false);
     }
@@ -100,7 +104,7 @@ export default function BookDetailPage({
   if (error || !book) {
     return (
       <div className="p-6">
-        <p className="text-red-500">{error || "未知错误"}</p>
+        <p className="text-muted-foreground">{error || "教材不存在"}</p>
         <Link href="/">
           <Button variant="outline" className="mt-4">返回首页</Button>
         </Link>

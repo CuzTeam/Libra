@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/notify";
+import { logWarn } from "@/lib/log";
 import {
   clearCredential,
   isCredentialExpired,
@@ -86,7 +87,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (isCredentialExpired(stored)) {
       // Expired login: drop the credential and every auth cookie.
       clearCredential();
-      toast("warning", "登录已过期，请重新登录");
+      notifyWarning("auth", "登录已过期，请重新登录");
       return;
     }
     setCredential(stored);
@@ -103,8 +104,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (g) params.set("grade", g);
       fetch(`/api/books?${params}`)
         .then((r) => r.json())
-        .then((data) => { cache.current.set(key, data); setBooks(data); })
-        .catch(() => {});
+        .then((data) => {
+          if (!Array.isArray(data)) return;
+          cache.current.set(key, data);
+          setBooks(data);
+        })
+        .catch((e: unknown) => logWarn("books", "background refresh failed", e));
       return;
     }
     setLoading(true);
@@ -114,9 +119,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const resp = await fetch(`/api/books?${params}`);
       const data = await resp.json();
+      if (!Array.isArray(data)) {
+        throw new Error(data?.error || `HTTP ${resp.status}`);
+      }
       cache.current.set(key, data);
       setBooks(data);
-    } catch {
+    } catch (e: unknown) {
+      notifyError("books", "教材列表加载失败，请稍后重试", e);
       setBooks([]);
     } finally {
       setLoading(false);
@@ -173,7 +182,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function clearServerSession() {
-    void fetch("/api/logout", { method: "POST" }).catch(() => {});
+    void fetch("/api/logout", { method: "POST" }).catch((e: unknown) =>
+      logWarn("auth", "logout request failed", e)
+    );
   }
 
   function login(next: Credential) {
@@ -187,7 +198,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearServerSession();
     setCredential(null);
     setLoginOpen(false);
-    toast("success", "已退出登录");
+    notifySuccess("auth", "已退出登录");
   }
 
   /** Access token rejected by the API: wipe local auth state and ask again. */
@@ -196,7 +207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearServerSession();
     setCredential(null);
     setLoginOpen(true);
-    toast("warning", "登录已过期，请重新登录");
+    notifyWarning("auth", "登录已过期，请重新登录");
   }
 
   const loggedIn = credential !== null;

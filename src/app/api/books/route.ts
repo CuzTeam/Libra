@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAllTextbooks, type Textbook } from "@/lib/smartedu";
+import { logError } from "@/lib/log";
 
 let cachedBooks: Textbook[] | null = null;
 let cacheTime = 0;
@@ -11,12 +12,16 @@ function getBooks(): Promise<Textbook[]> {
     return Promise.resolve(cachedBooks);
   }
   if (!loadingPromise) {
-    loadingPromise = fetchAllTextbooks().then((books) => {
-      cachedBooks = books;
-      cacheTime = Date.now();
-      loadingPromise = null;
-      return books;
-    });
+    loadingPromise = fetchAllTextbooks()
+      .then((books) => {
+        cachedBooks = books;
+        cacheTime = Date.now();
+        return books;
+      })
+      .finally(() => {
+        // Reset on failure too, so the next request can retry.
+        loadingPromise = null;
+      });
   }
   return loadingPromise;
 }
@@ -52,7 +57,16 @@ export async function GET(req: NextRequest) {
   const volume = params.get("volume");
   const title = params.get("title");
 
-  const books = await getBooks();
+  let books: Textbook[];
+  try {
+    books = await getBooks();
+  } catch (e: unknown) {
+    logError("books", "catalog fetch failed", e);
+    return NextResponse.json(
+      { error: "教材列表加载失败，请稍后重试" },
+      { status: 502 }
+    );
+  }
 
   if (id) {
     const book = books.find((b) => b.id === id);

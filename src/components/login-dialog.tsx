@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/lib/toast";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/notify";
+import { describeError } from "@/lib/log";
 
 interface LoginDialogProps {
   onClose: () => void;
@@ -12,8 +13,36 @@ interface LoginDialogProps {
 
 type Step = "credentials" | "captcha";
 
+const SCOPE = "login";
 const CODE_PATTERN = /^[a-zA-Z0-9]{4}$/;
 
+interface LoginResponse {
+  error?: string;
+  captcha?: string;
+  need_captcha?: boolean;
+  retry?: "credentials" | "captcha";
+  access_token?: string;
+  mac_key?: string;
+}
+
+async function postLogin(payload: Record<string, string>): Promise<{
+  ok: boolean;
+  status: number;
+  data: LoginResponse;
+}> {
+  const resp = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = (await resp.json().catch(() => ({}))) as LoginResponse;
+  return { ok: resp.ok, status: resp.status, data };
+}
+
+/**
+ * All failures are reported as short toasts (the app alert layer) plus a
+ * console entry — never as raw upstream text inside the dialog.
+ */
 export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
   const [step, setStep] = useState<Step>("credentials");
   const [phone, setPhone] = useState("");
@@ -21,28 +50,21 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
   const [code, setCode] = useState("");
   const [captcha, setCaptcha] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const codeInputRef = useRef<HTMLInputElement>(null);
 
   /** Ask the server for a fresh captcha image (and a fresh smartedu session). */
   async function fetchCaptcha(): Promise<string | null> {
-    const resp = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: phone.trim(), password }),
-    });
-    const data = await resp.json();
-    if (!resp.ok || !data.captcha) {
-      setError(data.error || "获取验证码失败");
+    const { ok, status, data } = await postLogin({ phone: phone.trim(), password });
+    if (!ok || !data.captcha) {
+      notifyError(SCOPE, data.error || "获取验证码失败", `HTTP ${status}`);
       return null;
     }
-    return data.captcha as string;
+    return data.captcha;
   }
 
   async function handleCredentials() {
-    setError("");
     if (!phone.trim() || !password) {
-      setError("请输入手机号和密码");
+      notifyWarning(SCOPE, "请输入手机号和密码");
       return;
     }
     setLoading(true);
@@ -53,8 +75,8 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
       setCode("");
       setStep("captcha");
       requestAnimationFrame(() => codeInputRef.current?.focus());
-    } catch {
-      setError("网络错误，请重试");
+    } catch (e: unknown) {
+      notifyError(SCOPE, "网络错误，请重试", describeError(e));
     } finally {
       setLoading(false);
     }
@@ -62,15 +84,14 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
 
   async function refreshCaptcha() {
     if (loading) return;
-    setError("");
     setLoading(true);
     try {
       const image = await fetchCaptcha();
       if (!image) return;
       setCaptcha(image);
       setCode("");
-    } catch {
-      setError("网络错误，请重试");
+    } catch (e: unknown) {
+      notifyError(SCOPE, "网络错误，请重试", describeError(e));
     } finally {
       setLoading(false);
     }
@@ -78,27 +99,37 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
 
   async function submitCode(value: string) {
     if (loading || !CODE_PATTERN.test(value)) return;
-    setError("");
     setLoading(true);
     try {
-      const resp = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim(), password, code: value }),
+      const { ok, status, data } = await postLogin({
+        phone: phone.trim(),
+        password,
+        code: value,
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        if (data.need_captcha && data.captcha) {
-          setCaptcha(data.captcha);
-          setCode("");
-        }
-        setError(data.error || "登录失败");
+
+      if (ok && data.access_token && data.mac_key) {
+        onSuccess({ access_token: data.access_token, mac_key: data.mac_key });
+        notifySuccess(SCOPE, "登录成功");
         return;
       }
-      onSuccess(data);
-      toast("success", "登录成功");
-    } catch {
-      setError("网络错误，请重试");
+
+      const message = data.error || "登录失败，请稍后重试";
+
+      if (data.need_captcha && data.captcha) {
+        // Wrong / expired captcha: show a new one and let the user retry.
+        setCaptcha(data.captcha);
+        setCode("");
+        notifyWarning(SCOPE, message);
+        requestAnimationFrame(() => codeInputRef.current?.focus());
+        return;
+      }
+
+      if (data.retry === "credentials") {
+        setStep("credentials");
+      }
+      notifyError(SCOPE, message, `HTTP ${status}`);
+    } catch (e: unknown) {
+      notifyError(SCOPE, "网络错误，请重试", describeError(e));
     } finally {
       setLoading(false);
     }
@@ -129,7 +160,6 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCredentials()}
             />
-            {error && <p className="text-sm text-red-500">{error}</p>}
             <div className="flex gap-2 pt-2">
               <Button variant="outline" onClick={onClose} className="flex-1">
                 取消
@@ -163,14 +193,12 @@ export function LoginDialog({ onClose, onSuccess }: LoginDialogProps) {
             <p className="text-xs text-muted-foreground">
               看不清？点击图片可刷新验证码
             </p>
-            {error && <p className="text-sm text-red-500">{error}</p>}
             <div className="flex gap-2 pt-2">
               <Button
                 variant="outline"
                 onClick={() => {
                   setStep("credentials");
                   setCode("");
-                  setError("");
                 }}
                 disabled={loading}
                 className="flex-1"

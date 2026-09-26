@@ -19,6 +19,25 @@ export interface Credential {
   mac_key: string;
 }
 
+/**
+ * Error raised by the smartedu gateway. `code`/`message` come from the
+ * upstream body so callers can map them to a short user-facing message, while
+ * `detail` keeps the raw payload for console logging only.
+ */
+export class SmartEduError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly detail: string;
+
+  constructor(code: string, message: string, status: number, detail: string) {
+    super(message || code);
+    this.name = "SmartEduError";
+    this.code = code;
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
 export interface Textbook {
   id: string;
   title: string;
@@ -136,7 +155,21 @@ export async function authenticate(
   });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`Auth failed: ${resp.status} ${text}`);
+    let code = "";
+    let message = "";
+    try {
+      const parsed = JSON.parse(text) as { code?: string; message?: string };
+      code = parsed.code || "";
+      message = parsed.message || "";
+    } catch {
+      // Upstream returned a non-JSON body; keep the raw text in `detail`.
+    }
+    throw new SmartEduError(
+      code || `HTTP_${resp.status}`,
+      message,
+      resp.status,
+      text
+    );
   }
   const data = await resp.json();
   return {
