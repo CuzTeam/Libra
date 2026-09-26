@@ -28,11 +28,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <TourTrigger />
       <AppSidebar />
       <main id="tour-content" className="flex-1 min-h-screen">{children}</main>
-      <LoginDialog
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        onSuccess={login}
-      />
+      {loginOpen && (
+        <LoginDialog
+          onClose={() => setLoginOpen(false)}
+          onSuccess={login}
+        />
+      )}
     </SidebarProvider>
   );
 }

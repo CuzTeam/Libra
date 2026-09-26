@@ -39,7 +39,7 @@ export function startTour(openSidebar?: () => void) {
         element: "#tour-content",
         popover: {
           title: "教材列表",
-          description: "点击教材卡片查看详情，支持在线阅读和下载",
+          description: "点击教材卡片查看详情，登录后可下载教材",
           side: "left",
           align: "center",
         },
@@ -48,7 +48,7 @@ export function startTour(openSidebar?: () => void) {
         element: "#tour-login",
         popover: {
           title: "登录账号",
-          description: "登录后可在线阅读和下载 PDF 教材",
+          description: "登录后可下载 PDF 教材",
           side: "right",
           align: "center",
         },

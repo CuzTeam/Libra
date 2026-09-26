@@ -33,7 +33,6 @@ export interface Textbook {
 
 export interface TextbookDetail extends Textbook {
   pdf_url: string;
-  preview_urls: string[];
 }
 
 // --- Crypto ---
@@ -102,6 +101,7 @@ export async function getCaptchaImage(sessionId: string): Promise<Buffer> {
       headers: { Origin: "https://auth.smartedu.cn", "SDP-APP-ID": APP_ID },
     }
   );
+  if (!resp.ok) throw new Error(`Captcha fetch failed: ${resp.status}`);
   return Buffer.from(await resp.arrayBuffer());
 }
 
@@ -217,7 +217,6 @@ function parseTextbook(raw: Record<string, unknown>): Textbook {
 function parseTextbookDetail(raw: Record<string, unknown>): TextbookDetail {
   const base = parseTextbook(raw);
   let pdfUrl = "";
-  const previewUrls: string[] = [];
 
   const tiItems =
     (raw.ti_items as Array<Record<string, unknown>>) || [];
@@ -229,11 +228,5 @@ function parseTextbookDetail(raw: Record<string, unknown>): TextbookDetail {
     }
   }
 
-  const cp = (raw.custom_properties as Record<string, unknown>) || {};
-  const preview = (cp.preview as Record<string, string>) || {};
-  for (const key of Object.keys(preview).sort()) {
-    previewUrls.push(preview[key]);
-  }
-
-  return { ...base, pdf_url: pdfUrl, preview_urls: previewUrls };
+  return { ...base, pdf_url: pdfUrl };
 }

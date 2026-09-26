@@ -3,11 +3,19 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "@/lib/toast";
+import {
+  clearCredential,
+  isCredentialExpired,
+  readCredential,
+  writeCredential,
+  type Credential,
+} from "@/lib/auth";
 
 interface AppState {
   subject: string;
   grade: string;
   publisher: string;
+  credential: Credential | null;
   loggedIn: boolean;
   loginOpen: boolean;
   books: Book[];
@@ -18,8 +26,9 @@ interface AppState {
   setGrade: (g: string) => void;
   setPublisher: (p: string) => void;
   setLoginOpen: (open: boolean) => void;
-  login: (credential: { access_token: string; mac_key: string }) => void;
+  login: (credential: Credential) => void;
   logout: () => void;
+  handleAuthExpired: () => void;
 }
 
 interface Book {
@@ -49,7 +58,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [subject, setSubjectRaw] = useState(() => searchParams.get("subject") || "");
   const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
   const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [credential, setCredential] = useState<Credential | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,8 +81,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
-    const raw = localStorage.getItem("smartedu_credential");
-    setLoggedIn(!!raw);
+    const stored = readCredential();
+    if (!stored) return;
+    if (isCredentialExpired(stored)) {
+      // Expired login: drop the credential and every auth cookie.
+      clearCredential();
+      toast("warning", "登录已过期，请重新登录");
+      return;
+    }
+    setCredential(stored);
   }, []);
 
   const fetchBooks = useCallback(async (s: string, g: string) => {
@@ -156,17 +172,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncUrl(subject, grade, p);
   }
 
-  function login(credential: { access_token: string; mac_key: string }) {
-    localStorage.setItem("smartedu_credential", JSON.stringify(credential));
-    setLoggedIn(true);
+  function clearServerSession() {
+    void fetch("/api/logout", { method: "POST" }).catch(() => {});
+  }
+
+  function login(next: Credential) {
+    writeCredential(next);
+    setCredential(next);
     setLoginOpen(false);
   }
 
   function logout() {
-    localStorage.removeItem("smartedu_credential");
-    setLoggedIn(false);
+    clearCredential();
+    clearServerSession();
+    setCredential(null);
+    setLoginOpen(false);
     toast("success", "已退出登录");
   }
+
+  /** Access token rejected by the API: wipe local auth state and ask again. */
+  function handleAuthExpired() {
+    clearCredential();
+    clearServerSession();
+    setCredential(null);
+    setLoginOpen(true);
+    toast("warning", "登录已过期，请重新登录");
+  }
+
+  const loggedIn = credential !== null;
 
   const publishers = subject
     ? [...new Set(books.map((b) => b.publisher).filter(Boolean))].sort()
@@ -177,6 +210,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       subject,
       grade,
       publisher,
+      credential,
       loggedIn,
       loginOpen,
       books,
@@ -189,6 +223,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoginOpen,
       login,
       logout,
+      handleAuthExpired,
     }}>
       {children}
     </AppContext>

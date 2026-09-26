@@ -204,7 +204,7 @@ export function AppSidebar() {
           </div>
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>版本: 1.0.0</p>
-            <p>在线浏览和下载智慧教育平台教材</p>
+            <p>浏览和下载智慧教育平台教材</p>
             <p>数据来源: 国家中小学智慧教育平台</p>
           </div>
           <Button variant="outline" className="w-full mt-4" onClick={() => setAboutOpen(false)}>
