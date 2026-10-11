@@ -23,6 +23,8 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
+import { CommandSearch } from "@/components/command-search";
+import { OPEN_ABOUT_EVENT, SUBJECT_GRADES, SUBJECTS } from "@/lib/subjects";
 import { startTour } from "@/lib/tour";
 import {
   BookOpenIcon,
@@ -129,23 +131,6 @@ function itemIsActive(item: SidebarItem, ctx: SidebarNavContext): boolean {
   if (!item.href) return false;
   return ctx.pathname === item.href || ctx.pathname.startsWith(`${item.href}/`);
 }
-
-const SUBJECT_GRADES: Record<string, string[]> = {
-  语文: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
-  数学: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
-  英语: ["三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
-  物理: ["八年级","九年级","高一","高二","高三"],
-  化学: ["九年级","高一","高二","高三"],
-  生物: ["七年级","八年级","高一","高二","高三"],
-  历史: ["七年级","八年级","九年级","高一","高二","高三"],
-  地理: ["七年级","八年级","高一","高二","高三"],
-  道德与法治: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级"],
-  科学: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级"],
-  音乐: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
-  美术: ["一年级","二年级","三年级","四年级","五年级","六年级","七年级","八年级","九年级","高一","高二","高三"],
-};
-
-const SUBJECTS = Object.keys(SUBJECT_GRADES);
 
 function AnimatedSub({ open, children }: { open: boolean; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -256,19 +241,20 @@ function FooterNav({
           <SidebarMenuItem key={item.id} id={item.tourId}>
             <SidebarMenuButton
               isActive={itemIsActive(item, ctx)}
+              tooltip={item.label}
               onClick={() => {
                 if (item.href) actions.navigate(item.href);
                 item.onSelect?.(actions);
               }}
             >
               <Icon />
-              {item.label}
+              <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
               {item.accessory === "theme-switch" && (
                 <Switch
                   checked={ctx.isDark}
                   onClick={(event) => event.stopPropagation()}
                   onCheckedChange={(checked) => actions.setDark(checked)}
-                  className="ml-auto"
+                  className="ml-auto group-data-[collapsible=icon]:hidden"
                 />
               )}
             </SidebarMenuButton>
@@ -290,6 +276,12 @@ export function AppSidebar() {
 
   useEffect(() => { setMounted(true); }, []);
 
+  useEffect(() => {
+    const open = () => setAboutOpen(true);
+    window.addEventListener(OPEN_ABOUT_EVENT, open);
+    return () => window.removeEventListener(OPEN_ABOUT_EVENT, open);
+  }, []);
+
   const isDark = mounted && (theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
   const ctx: SidebarNavContext = { loggedIn, pathname, isDark };
   const actions: SidebarActions = {
@@ -306,15 +298,16 @@ export function AppSidebar() {
 
   return (
     <>
-      <Sidebar>
+      <Sidebar collapsible="icon">
         <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 py-2">
-            <BookOpenIcon className="size-5" />
-            <span className="text-lg font-bold">Libra</span>
+          <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <BookOpenIcon className="size-5 shrink-0" />
+            <span className="text-lg font-bold group-data-[collapsible=icon]:hidden">Libra</span>
           </div>
+          <CommandSearch />
         </SidebarHeader>
         <SidebarContent>
-          <ScrollArea className="flex-1">
+          <ScrollArea className="flex-1 group-data-[collapsible=icon]:hidden">
             <CatalogNav />
           </ScrollArea>
         </SidebarContent>
@@ -324,7 +317,7 @@ export function AppSidebar() {
       </Sidebar>
 
       {aboutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setAboutOpen(false)}>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50" onClick={() => setAboutOpen(false)}>
           <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-full max-w-sm shadow-xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center gap-3 mb-4">
               <BookOpenIcon className="size-8" />

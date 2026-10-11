@@ -31,7 +31,7 @@ function LayoutFrame({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <SidebarInset className="min-h-0 overflow-hidden">
         <Topbar />
-        <div id="tour-content" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div id="tour-content" className="scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto">
           {children}
         </div>
       </SidebarInset>

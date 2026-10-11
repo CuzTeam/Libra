@@ -26,6 +26,7 @@ interface AppState {
   setSubject: (s: string) => void;
   setGrade: (g: string) => void;
   setPublisher: (p: string) => void;
+  selectCatalog: (subject: string, grade?: string, publisher?: string) => void;
   login: (credential: Credential) => void;
   logout: () => void;
   handleAuthExpired: () => void;
@@ -180,6 +181,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncUrl(subject, grade, p);
   }
 
+  function selectCatalog(s: string, g = "", p = "") {
+    settle();
+    setSubjectRaw(s);
+    setGradeRaw(g);
+    setPublisherRaw(p);
+    syncUrl(s, g, p);
+    fetchBooks(s, g);
+  }
+
   function clearServerSession() {
     void fetch("/api/logout", { method: "POST" }).catch((e: unknown) =>
       logWarn("auth", "logout request failed", e)
@@ -233,6 +243,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSubject,
       setGrade,
       setPublisher,
+      selectCatalog,
       login,
       logout,
       handleAuthExpired,
