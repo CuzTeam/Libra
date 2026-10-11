@@ -365,7 +365,7 @@ export function CommandSearch() {
         aria-label="搜索"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted/60 md:max-w-md"
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-background/40 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted/60"
       >
         <SearchIcon className="size-4 shrink-0" />
         <span className="truncate">搜索书名、功能...</span>

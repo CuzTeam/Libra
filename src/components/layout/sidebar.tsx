@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
+import { CommandSearch } from "@/components/command-search";
 import { OPEN_ABOUT_EVENT, SUBJECT_GRADES, SUBJECTS } from "@/lib/subjects";
 import { startTour } from "@/lib/tour";
 import {
@@ -298,10 +299,11 @@ export function AppSidebar() {
     <>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 py-2">
-            <BookOpenIcon className="size-5" />
+          <div className="flex items-center gap-2 px-2 py-1">
+            <BookOpenIcon className="size-5 shrink-0" />
             <span className="text-lg font-bold">Libra</span>
           </div>
+          <CommandSearch />
         </SidebarHeader>
         <SidebarContent>
           <ScrollArea className="flex-1">
