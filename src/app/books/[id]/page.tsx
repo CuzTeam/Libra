@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useApp } from "@/components/app-context";
 import { coverStatic, coverFallback } from "@/lib/cover-url";
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/notify";
@@ -115,19 +114,18 @@ export default function BookDetailPage({
   }
 
   return (
-    <>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/95 backdrop-blur px-4 py-3">
-        <SidebarTrigger />
+    <div className="p-6">
+      <div className="mb-4 flex items-center gap-3">
         <Link href="/">
           <Button variant="ghost" size="sm">
             <ArrowLeftIcon data-icon="inline-start" />
             返回
           </Button>
         </Link>
-        <h1 className="text-sm font-medium truncate">{book.title}</h1>
-      </header>
+        <h1 className="truncate text-sm font-medium">{book.title}</h1>
+      </div>
 
-      <div className="p-6">
+      <div>
         <div className="flex flex-col md:flex-row gap-6">
           <div className="shrink-0">
             {book.cover_url ? (
@@ -175,6 +173,6 @@ export default function BookDetailPage({
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
