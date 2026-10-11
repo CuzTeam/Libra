@@ -18,6 +18,7 @@ interface AppState {
   publisher: string;
   credential: Credential | null;
   loggedIn: boolean;
+  authReady: boolean;
   books: Book[];
   loading: boolean;
   settling: boolean;
@@ -58,6 +59,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
   const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
   const [credential, setCredential] = useState<Credential | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [settling, setSettling] = useState(false);
@@ -80,14 +82,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const stored = readCredential();
-    if (!stored) return;
-    if (isCredentialExpired(stored)) {
+    if (stored && isCredentialExpired(stored)) {
       // Expired login: drop the credential and every auth cookie.
       clearCredential();
       notifyWarning("auth", "登录已过期，请重新登录");
-      return;
+    } else if (stored) {
+      setCredential(stored);
     }
-    setCredential(stored);
+    setAuthReady(true);
   }, []);
 
   const fetchBooks = useCallback(async (s: string, g: string) => {
@@ -223,6 +225,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       publisher,
       credential,
       loggedIn,
+      authReady,
       books,
       loading,
       settling,

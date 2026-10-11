@@ -1,3 +1,4 @@
+// Image cache, and the worker that makes Libra installable as a PWA.
 const CACHE_NAME = "libra-img-v1";
 const IMG_PATTERNS = ["/api/cover"];
 

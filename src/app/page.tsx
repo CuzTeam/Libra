@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useApp } from "@/components/app-context";
 import { BookCard } from "@/components/book-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,9 +46,8 @@ export default function Home() {
   const visible = filtered.slice(0, visibleCount);
 
   return (
-    <>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/95 backdrop-blur px-4 py-3">
-        <SidebarTrigger />
+    <div className="p-4">
+      <div className="mb-4 flex items-center gap-3">
         <div className="relative flex-1 max-w-md">
           <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
@@ -64,9 +62,9 @@ export default function Home() {
             {subject}{grade ? ` · ${grade}` : ""}{publisher ? ` · ${publisher}` : ""}
           </span>
         )}
-      </header>
+      </div>
 
-      <div className="p-4">
+      <div>
         {loading || settling ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -92,6 +90,6 @@ export default function Home() {
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }
