@@ -130,12 +130,13 @@
 }
 
 @media (max-width: 640px) {
-  [data-sonner-toaster] {
-    --offset: 16px !important;
-    top: var(--offset) !important;
-    right: var(--offset) !important;
-    bottom: unset !important;
-    left: unset !important;
+  /* Bottom-anchored toasts must stay on the bottom edge. Pinning the
+     toaster to `top` collapses it there, so the toast draws upward off-screen. */
+  [data-sonner-toaster][data-y-position="bottom"] {
+    top: auto !important;
+    right: 16px !important;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 16px !important;
   }
 }
 
