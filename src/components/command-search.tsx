@@ -365,11 +365,11 @@ export function CommandSearch() {
         aria-label="搜索"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-background/40 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted/60"
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-background/40 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted/60 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
       >
         <SearchIcon className="size-4 shrink-0" />
-        <span className="truncate">搜索书名、功能...</span>
-        <kbd className="ml-auto hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
+        <span className="truncate group-data-[collapsible=icon]:hidden">搜索书名、功能...</span>
+        <kbd className="ml-auto hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden sm:inline">
           {shortcut}
         </kbd>
       </button>

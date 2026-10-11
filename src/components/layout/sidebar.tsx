@@ -241,19 +241,20 @@ function FooterNav({
           <SidebarMenuItem key={item.id} id={item.tourId}>
             <SidebarMenuButton
               isActive={itemIsActive(item, ctx)}
+              tooltip={item.label}
               onClick={() => {
                 if (item.href) actions.navigate(item.href);
                 item.onSelect?.(actions);
               }}
             >
               <Icon />
-              {item.label}
+              <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
               {item.accessory === "theme-switch" && (
                 <Switch
                   checked={ctx.isDark}
                   onClick={(event) => event.stopPropagation()}
                   onCheckedChange={(checked) => actions.setDark(checked)}
-                  className="ml-auto"
+                  className="ml-auto group-data-[collapsible=icon]:hidden"
                 />
               )}
             </SidebarMenuButton>
@@ -297,16 +298,16 @@ export function AppSidebar() {
 
   return (
     <>
-      <Sidebar>
+      <Sidebar collapsible="icon">
         <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 py-1">
+          <div className="flex items-center gap-2 px-2 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
             <BookOpenIcon className="size-5 shrink-0" />
-            <span className="text-lg font-bold">Libra</span>
+            <span className="text-lg font-bold group-data-[collapsible=icon]:hidden">Libra</span>
           </div>
           <CommandSearch />
         </SidebarHeader>
         <SidebarContent>
-          <ScrollArea className="flex-1">
+          <ScrollArea className="flex-1 group-data-[collapsible=icon]:hidden">
             <CatalogNav />
           </ScrollArea>
         </SidebarContent>
