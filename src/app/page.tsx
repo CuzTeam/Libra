@@ -42,9 +42,9 @@ export default function Home() {
   const visible = filtered.slice(0, visibleCount);
 
   return (
-    <div className="p-4">
+    <div className="px-4 pt-3 pb-4">
       {(subject || grade || publisher) && (
-        <p className="mb-4 text-sm text-muted-foreground">
+        <p className="mb-2 text-sm text-muted-foreground">
           {[subject, grade, publisher].filter(Boolean).join(" · ")}
         </p>
       )}

@@ -35,7 +35,7 @@ export function BookCard({
 
   return (
     <Link href={`/books/${id}`}>
-      <Card className="h-full hover:shadow-lg transition-shadow cursor-pointer overflow-hidden">
+      <Card className="h-full gap-0 py-0 hover:shadow-lg transition-shadow cursor-pointer overflow-hidden">
         <CardContent className="p-0">
           <div className="aspect-[3/4] bg-muted relative">
             {cover_url ? (
