@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { CommandSearch } from "@/components/command-search";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 interface TopbarTitle {
@@ -22,8 +23,9 @@ export function Topbar() {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4">
-      <SidebarTrigger />
-      <h1 className="truncate text-sm font-medium">{title}</h1>
+      <SidebarTrigger className="shrink-0" />
+      <h1 className="shrink-0 truncate text-sm font-medium max-sm:max-w-16">{title}</h1>
+      <CommandSearch />
     </header>
   );
 }

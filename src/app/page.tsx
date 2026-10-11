@@ -4,26 +4,22 @@ import { useState, useEffect, useRef } from "react";
 import { useApp } from "@/components/app-context";
 import { BookCard } from "@/components/book-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { SearchIcon } from "lucide-react";
 
 const PAGE_SIZE = 36;
 
 export default function Home() {
   const { subject, grade, publisher, books, loading, settling } = useApp();
-  const [titleFilter, setTitleFilter] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const filtered = books.filter((b) => {
     if (publisher && b.publisher !== publisher) return false;
-    if (titleFilter && !b.title.includes(titleFilter)) return false;
     return true;
   });
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [subject, grade, publisher, titleFilter]);
+  }, [subject, grade, publisher]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -47,22 +43,11 @@ export default function Home() {
 
   return (
     <div className="p-4">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
-          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="搜索书名..."
-            value={titleFilter}
-            onChange={(e) => setTitleFilter(e.target.value)}
-          />
-        </div>
-        {subject && (
-          <span className="text-sm text-muted-foreground hidden sm:inline">
-            {subject}{grade ? ` · ${grade}` : ""}{publisher ? ` · ${publisher}` : ""}
-          </span>
-        )}
-      </div>
+      {(subject || grade || publisher) && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {[subject, grade, publisher].filter(Boolean).join(" · ")}
+        </p>
+      )}
 
       <div>
         {loading || settling ? (
