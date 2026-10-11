@@ -79,7 +79,7 @@ function McpPanel() {
       <CardHeader>
         <CardTitle>MCP</CardTitle>
         <CardDescription>
-          把下面三项填进 MCP 客户端。Header 使用当前登录凭据的 Base64 Bearer。
+          把下面三项填进 MCP 客户端。服务支持搜索教材、查看详情和下载 PDF。Header 使用当前登录凭据的 Base64 Bearer。
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
