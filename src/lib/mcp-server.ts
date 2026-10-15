@@ -46,10 +46,10 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        subject: { type: "string", description: "学科，如 语文、数学，或 english、math" },
-        grade: { type: "string", description: "年级，如 七年级，或 g7" },
-        publisher: { type: "string", description: "出版社，模糊匹配" },
-        volume: { type: "string", description: "册次，如上册、下册" },
+        subject: { type: "string", description: "学科。中文或英文标签，如 语文、chinese、biology、ideology" },
+        grade: { type: "string", description: "年级。如 七年级、g7、高中、hs、高一、g10" },
+        publisher: { type: "string", description: "出版社。中文或英文标签，如 人教版、pep、统编版、nce" },
+        volume: { type: "string", description: "册次。如上册、1、必修 下册、required-lower" },
         title: { type: "string", description: "书名，模糊匹配" },
         limit: { type: "integer", minimum: 1, maximum: 50, description: "返回条数，默认 20" },
       },

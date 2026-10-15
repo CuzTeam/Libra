@@ -11,6 +11,7 @@ import {
   writeCredential,
   type Credential,
 } from "@/lib/auth";
+import { formatQuery, normalizeQuery, parseQuery } from "@/lib/query";
 
 interface AppState {
   subject: string;
@@ -45,6 +46,28 @@ interface Book {
 
 const AppContext = createContext<AppState | null>(null);
 
+function readCatalog(params: URLSearchParams) {
+  const raw = params.get("q");
+  const parsed = raw
+    ? parseQuery(raw)
+    : normalizeQuery({
+        subject: params.get("subject"),
+        grade: params.get("grade"),
+        publisher: params.get("publisher"),
+      });
+  return {
+    subject: parsed.subject || "",
+    grade: parsed.grade || "",
+    publisher: parsed.publisher || "",
+  };
+}
+
+function catalogHref(subject: string, grade: string, publisher: string): string {
+  const q = formatQuery({ subject, grade, publisher });
+  if (!q) return "/";
+  return `/?${new URLSearchParams({ q })}`;
+}
+
 export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be inside AppProvider");
@@ -56,9 +79,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [subject, setSubjectRaw] = useState(() => searchParams.get("subject") || "");
-  const [grade, setGradeRaw] = useState(() => searchParams.get("grade") || "");
-  const [publisher, setPublisherRaw] = useState(() => searchParams.get("publisher") || "");
+  const initialCatalog = readCatalog(searchParams);
+  const [subject, setSubjectRaw] = useState(initialCatalog.subject);
+  const [grade, setGradeRaw] = useState(initialCatalog.grade);
+  const [publisher, setPublisherRaw] = useState(initialCatalog.publisher);
   const [credential, setCredential] = useState<Credential | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
@@ -68,12 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const cache = useRef(new Map<string, Book[]>());
 
   function syncUrl(s: string, g: string, p: string) {
-    const params = new URLSearchParams();
-    if (s) params.set("subject", s);
-    if (g) params.set("grade", g);
-    if (p) params.set("publisher", p);
-    const qs = params.toString();
-    const target = qs ? `/?${qs}` : "/";
+    const target = catalogHref(s, g, p);
     if (pathname !== "/") {
       router.push(target);
     } else {
@@ -99,10 +118,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (cached) {
       setBooks(cached);
       setLoading(false);
-      const params = new URLSearchParams();
-      if (s) params.set("subject", s);
-      if (g) params.set("grade", g);
-      fetch(`/api/books?${params}`)
+      const q = formatQuery({ subject: s, grade: g });
+      fetch(`/api/books${q ? `?${new URLSearchParams({ q })}` : ""}`)
         .then((r) => r.json())
         .then((data) => {
           if (!Array.isArray(data)) return;
@@ -113,11 +130,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setLoading(true);
-    const params = new URLSearchParams();
-    if (s) params.set("subject", s);
-    if (g) params.set("grade", g);
+    const q = formatQuery({ subject: s, grade: g });
     try {
-      const resp = await fetch(`/api/books?${params}`);
+      const resp = await fetch(`/api/books${q ? `?${new URLSearchParams({ q })}` : ""}`);
       const data = await resp.json();
       if (!Array.isArray(data)) {
         throw new Error(data?.error || `HTTP ${resp.status}`);
@@ -133,9 +148,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const initSubject = searchParams.get("subject") || "";
-    const initGrade = searchParams.get("grade") || "";
-    fetchBooks(initSubject, initGrade);
+    const params = new URLSearchParams(window.location.search);
+    const catalog = readCatalog(params);
+    fetchBooks(catalog.subject, catalog.grade);
+    const legacy = params.has("subject") || params.has("grade") || params.has("publisher");
+    if (legacy && window.location.pathname === "/") {
+      window.history.replaceState(null, "", catalogHref(catalog.subject, catalog.grade, catalog.publisher));
+    }
   }, [fetchBooks]);
 
   function settle() {
