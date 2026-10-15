@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { filterTextbooks, getTextbooks } from "@/lib/catalog";
 import { logError } from "@/lib/log";
+import { normalizeQuery, parseQuery } from "@/lib/query";
 
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const id = params.get("id");
-  const subject = params.get("subject");
-  const grade = params.get("grade");
-  const publisher = params.get("publisher");
-  const volume = params.get("volume");
-  const title = params.get("title");
+  const rawQuery = params.get("q");
+  const query = rawQuery
+    ? parseQuery(rawQuery)
+    : normalizeQuery({
+        subject: params.get("subject"),
+        grade: params.get("grade"),
+        publisher: params.get("publisher"),
+        volume: params.get("volume"),
+        title: params.get("title"),
+      });
 
   let books;
   try {
@@ -29,7 +35,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const results = filterTextbooks(books, { subject, grade, publisher, volume, title });
+  const results = filterTextbooks(books, query);
 
   return NextResponse.json(results, {
     headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" },
