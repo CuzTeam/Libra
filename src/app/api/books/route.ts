@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
   const query = rawQuery
     ? parseQuery(rawQuery)
     : normalizeQuery({
+        stage: params.get("stage"),
         subject: params.get("subject"),
         grade: params.get("grade"),
         publisher: params.get("publisher"),

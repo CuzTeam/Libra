@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const PAGE_SIZE = 36;
 
 export default function Home() {
-  const { subject, grade, publisher, books, loading, settling } = useApp();
+  const { stage, subject, grade, publisher, books, loading, settling } = useApp();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -19,7 +19,7 @@ export default function Home() {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [subject, grade, publisher]);
+  }, [stage, subject, grade, publisher]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -43,9 +43,9 @@ export default function Home() {
 
   return (
     <div className="px-4 pt-3 pb-4">
-      {(subject || grade || publisher) && (
+      {(stage || subject || grade || publisher) && (
         <p className="mb-2 text-sm text-muted-foreground">
-          {[subject, grade, publisher].filter(Boolean).join(" · ")}
+          {[stage, subject, grade, publisher].filter(Boolean).join(" · ")}
         </p>
       )}
 

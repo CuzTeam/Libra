@@ -46,7 +46,8 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        subject: { type: "string", description: "学科。中文或英文标签，如 语文、chinese、biology、ideology" },
+        stage: { type: "string", description: "学段。如 小学、primary、初中、junior、高中、senior、特殊教育、special" },
+        subject: { type: "string", description: "学科。中文或英文标签，如 语文、chinese、生物学、biology、信息科技、ict" },
         grade: { type: "string", description: "年级。如 七年级、g7、高中、hs、高一、g10" },
         publisher: { type: "string", description: "出版社。中文或英文标签，如 人教版、pep、统编版、nce" },
         volume: { type: "string", description: "册次。如上册、1、必修 下册、required-lower" },
@@ -154,6 +155,7 @@ async function searchTextbooks(args: Record<string, unknown>): Promise<ToolResul
     return textResult("教材列表加载失败，请稍后重试", true);
   }
   const matched = filterTextbooks(books, {
+    stage: optionalString(args, "stage"),
     subject: optionalString(args, "subject"),
     grade: optionalString(args, "grade"),
     publisher: optionalString(args, "publisher"),

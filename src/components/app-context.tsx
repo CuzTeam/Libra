@@ -14,6 +14,7 @@ import {
 import { formatQuery, normalizeQuery, parseQuery } from "@/lib/query";
 
 interface AppState {
+  stage: string;
   subject: string;
   grade: string;
   publisher: string;
@@ -24,10 +25,11 @@ interface AppState {
   loading: boolean;
   settling: boolean;
   publishers: string[];
-  setSubject: (s: string) => void;
-  setGrade: (g: string) => void;
-  setPublisher: (p: string) => void;
-  selectCatalog: (subject: string, grade?: string, publisher?: string) => void;
+  setStage: (stage: string) => void;
+  setSubject: (subject: string) => void;
+  setGrade: (grade: string) => void;
+  setPublisher: (publisher: string) => void;
+  selectCatalog: (stage?: string, subject?: string, grade?: string, publisher?: string) => void;
   login: (credential: Credential) => void;
   logout: () => void;
   handleAuthExpired: () => void;
@@ -51,19 +53,21 @@ function readCatalog(params: URLSearchParams) {
   const parsed = raw
     ? parseQuery(raw)
     : normalizeQuery({
+        stage: params.get("stage"),
         subject: params.get("subject"),
         grade: params.get("grade"),
         publisher: params.get("publisher"),
       });
   return {
+    stage: parsed.stage || "",
     subject: parsed.subject || "",
     grade: parsed.grade || "",
     publisher: parsed.publisher || "",
   };
 }
 
-function catalogHref(subject: string, grade: string, publisher: string): string {
-  const q = formatQuery({ subject, grade, publisher });
+function catalogHref(stage: string, subject: string, grade: string, publisher: string): string {
+  const q = formatQuery({ stage, subject, grade, publisher });
   if (!q) return "/";
   return `/?${new URLSearchParams({ q })}`;
 }
@@ -80,6 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
 
   const initialCatalog = readCatalog(searchParams);
+  const [stage, setStageRaw] = useState(initialCatalog.stage);
   const [subject, setSubjectRaw] = useState(initialCatalog.subject);
   const [grade, setGradeRaw] = useState(initialCatalog.grade);
   const [publisher, setPublisherRaw] = useState(initialCatalog.publisher);
@@ -91,8 +96,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const cache = useRef(new Map<string, Book[]>());
 
-  function syncUrl(s: string, g: string, p: string) {
-    const target = catalogHref(s, g, p);
+  function syncUrl(nextStage: string, s: string, g: string, p: string) {
+    const target = catalogHref(nextStage, s, g, p);
     if (pathname !== "/") {
       router.push(target);
     } else {
@@ -112,13 +117,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAuthReady(true);
   }, []);
 
-  const fetchBooks = useCallback(async (s: string, g: string) => {
-    const key = `${s}|${g}`;
+  const fetchBooks = useCallback(async (nextStage: string, s: string, g: string) => {
+    const key = `${nextStage}|${s}|${g}`;
     const cached = cache.current.get(key);
     if (cached) {
       setBooks(cached);
       setLoading(false);
-      const q = formatQuery({ subject: s, grade: g });
+      const q = formatQuery({ stage: nextStage, subject: s, grade: g });
       fetch(`/api/books${q ? `?${new URLSearchParams({ q })}` : ""}`)
         .then((r) => r.json())
         .then((data) => {
@@ -130,7 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setLoading(true);
-    const q = formatQuery({ subject: s, grade: g });
+    const q = formatQuery({ stage: nextStage, subject: s, grade: g });
     try {
       const resp = await fetch(`/api/books${q ? `?${new URLSearchParams({ q })}` : ""}`);
       const data = await resp.json();
@@ -150,10 +155,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const catalog = readCatalog(params);
-    fetchBooks(catalog.subject, catalog.grade);
-    const legacy = params.has("subject") || params.has("grade") || params.has("publisher");
+    fetchBooks(catalog.stage, catalog.subject, catalog.grade);
+    const legacy = params.has("stage") || params.has("subject") || params.has("grade") || params.has("publisher");
     if (legacy && window.location.pathname === "/") {
-      window.history.replaceState(null, "", catalogHref(catalog.subject, catalog.grade, catalog.publisher));
+      window.history.replaceState(
+        null,
+        "",
+        catalogHref(catalog.stage, catalog.subject, catalog.grade, catalog.publisher)
+      );
     }
   }, [fetchBooks]);
 
@@ -163,21 +172,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     settleTimer.current = setTimeout(() => setSettling(false), 180);
   }
 
+  function setStage(next: string) {
+    settle();
+    if (next === stage && !subject) {
+      setStageRaw("");
+      setSubjectRaw("");
+      setGradeRaw("");
+      setPublisherRaw("");
+      syncUrl("", "", "", "");
+      fetchBooks("", "", "");
+      return;
+    }
+    setStageRaw(next);
+    setSubjectRaw("");
+    setGradeRaw("");
+    setPublisherRaw("");
+    syncUrl(next, "", "", "");
+    fetchBooks(next, "", "");
+  }
+
   function setSubject(s: string) {
     settle();
     if (s === subject) {
       setSubjectRaw("");
       setGradeRaw("");
       setPublisherRaw("");
-      syncUrl("", "", "");
-      fetchBooks("", "");
+      syncUrl(stage, "", "", "");
+      fetchBooks(stage, "", "");
       return;
     }
     setSubjectRaw(s);
     setGradeRaw("");
     setPublisherRaw("");
-    syncUrl(s, "", "");
-    fetchBooks(s, "");
+    syncUrl(stage, s, "", "");
+    fetchBooks(stage, s, "");
   }
 
   function setGrade(g: string) {
@@ -185,28 +213,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (g === grade) {
       setGradeRaw("");
       setPublisherRaw("");
-      syncUrl(subject, "", "");
-      fetchBooks(subject, "");
+      syncUrl(stage, subject, "", "");
+      fetchBooks(stage, subject, "");
       return;
     }
     setGradeRaw(g);
     setPublisherRaw("");
-    syncUrl(subject, g, "");
-    fetchBooks(subject, g);
+    syncUrl(stage, subject, g, "");
+    fetchBooks(stage, subject, g);
   }
 
   function setPublisher(p: string) {
     setPublisherRaw(p);
-    syncUrl(subject, grade, p);
+    syncUrl(stage, subject, grade, p);
   }
 
-  function selectCatalog(s: string, g = "", p = "") {
+  function selectCatalog(nextStage = "", s = "", g = "", p = "") {
     settle();
+    setStageRaw(nextStage);
     setSubjectRaw(s);
     setGradeRaw(g);
     setPublisherRaw(p);
-    syncUrl(s, g, p);
-    fetchBooks(s, g);
+    syncUrl(nextStage, s, g, p);
+    fetchBooks(nextStage, s, g);
   }
 
   function clearServerSession() {
@@ -249,6 +278,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext value={{
+      stage,
       subject,
       grade,
       publisher,
@@ -259,6 +289,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loading,
       settling,
       publishers,
+      setStage,
       setSubject,
       setGrade,
       setPublisher,

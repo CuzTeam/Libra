@@ -29,6 +29,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Restore cover cache
+        uses: actions/cache@v4
+        with:
+          path: public/covers
+          key: cover-prebuild-${{ hashFiles('scripts/prebuild-covers.mjs') }}-${{ github.run_id }}
+          restore-keys: |
+            cover-prebuild-${{ hashFiles('scripts/prebuild-covers.mjs') }}-
+            cover-prebuild-
+
       - name: Prebuild covers
         run: node scripts/prebuild-covers.mjs
 
