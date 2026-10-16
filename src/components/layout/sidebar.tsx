@@ -133,8 +133,46 @@ function itemIsActive(item: SidebarItem, ctx: SidebarNavContext): boolean {
 }
 
 function AnimatedSub({ open, children }: { open: boolean; children: React.ReactNode }) {
-  if (!open) return null;
-  return <div className="overflow-hidden">{children}</div>;
+  const [shown, setShown] = useState(open);
+  const [expanded, setExpanded] = useState(false);
+
+  if (open && !shown) {
+    setShown(true);
+    setExpanded(false);
+  }
+
+  useEffect(() => {
+    if (!shown) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setExpanded(open));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [open, shown]);
+
+  useEffect(() => {
+    if (open || !shown) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => setShown(false), reduce ? 0 : 170);
+    return () => window.clearTimeout(id);
+  }, [open, shown]);
+
+  if (!shown) return null;
+
+  return (
+    <div
+      className="grid transition-[grid-template-rows,opacity] duration-150"
+      style={{
+        gridTemplateRows: expanded ? "1fr" : "0fr",
+        opacity: expanded ? 1 : 0,
+      }}
+    >
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  );
 }
 
 function CatalogNav() {
