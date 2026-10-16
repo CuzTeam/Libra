@@ -1,6 +1,7 @@
 import {
   canonicalGrade,
   canonicalPublisher,
+  canonicalStage,
   canonicalSubject,
   canonicalVolume,
   subjectMatches,
@@ -35,6 +36,7 @@ export function getTextbooks(): Promise<Textbook[]> {
 }
 
 export function filterTextbooks(books: Textbook[], query: TextbookQuery): Textbook[] {
+  const stage = query.stage ? canonicalStage(query.stage) : null;
   const subject = query.subject ? canonicalSubject(query.subject) : null;
   const grade = query.grade ? canonicalGrade(query.grade) : null;
   const volume = query.volume ? canonicalVolume(query.volume) : null;
@@ -42,6 +44,7 @@ export function filterTextbooks(books: Textbook[], query: TextbookQuery): Textbo
   const title = query.title?.trim() || null;
 
   return books.filter((book) => {
+    if (stage && book.stage !== stage) return false;
     if (subject && !subjectMatches(book.subject, subject)) return false;
     if (grade && !book.grade.includes(grade)) return false;
     if (publisher && !book.publisher.includes(publisher)) return false;
@@ -55,6 +58,7 @@ export function summarizeTextbook(book: Textbook) {
   return {
     id: book.id,
     title: book.title,
+    stage: book.stage,
     subject: book.subject,
     grade: book.grade,
     publisher: book.publisher,

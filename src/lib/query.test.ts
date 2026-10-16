@@ -32,6 +32,7 @@ test("query round-trips english tags", () => {
   const formatted = formatQuery({ subject: "语文", grade: "七年级", publisher: "人教版", volume: "上册" });
   assert.equal(formatted, "subject:chinese grade:g7 volume:1 publisher:pep");
   assert.deepEqual(parseQuery(formatted), {
+    stage: null,
     subject: "语文",
     grade: "七年级",
     publisher: "人教版",
@@ -42,12 +43,17 @@ test("query round-trips english tags", () => {
 
 test("high school tags parse to catalog names", () => {
   assert.deepEqual(parseQuery("subject:chinese grade:hs publisher:nce volume:required-lower"), {
+    stage: null,
     subject: "语文",
     grade: "高中",
     publisher: "统编版",
     volume: "必修 下册",
     title: null,
   });
+  assert.equal(
+    formatQuery({ stage: "小学（五•四学制）", subject: "语文·书法练习指导", grade: "三年级" }),
+    "stage:primary-54 subject:calligraphy grade:g3"
+  );
   assert.equal(
     formatQuery({ subject: "生物学", grade: "高中年级", publisher: "人教A版", volume: "必修1 分子与细胞" }),
     "subject:biology grade:hs volume:required-1-cell publisher:pep-a"
@@ -77,7 +83,7 @@ test("filters high school books without swallowing lookalikes", () => {
   assert.deepEqual(titles("subject:geography grade:hs"), ["地理"]);
   assert.deepEqual(titles("subject:chinese grade:hs volume:required-lower"), ["必下"]);
   assert.deepEqual(titles("subject:german grade:g10"), ["德语"]);
-  assert.equal(canonicalSubject("生物学"), "生物");
+  assert.equal(canonicalSubject("生物学"), "生物学");
   assert.equal(canonicalGrade("高中年级"), "高中");
   assert.equal(canonicalPublisher("nce"), "统编版");
   assert.equal(canonicalVolume("required-lower"), "必修 下册");

@@ -19,7 +19,7 @@ import { useApp } from "@/components/app-context";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useTheme } from "@/components/theme-provider";
 import { coverStatic } from "@/lib/cover-url";
-import { OPEN_ABOUT_EVENT, SUBJECT_GRADES, SUBJECTS } from "@/lib/subjects";
+import { CATALOG, OPEN_ABOUT_EVENT, STAGES } from "@/lib/subjects";
 import { startTour } from "@/lib/tour";
 import { cn } from "@/lib/utils";
 
@@ -179,7 +179,7 @@ export function CommandSearch() {
         hint: "首页",
         icon: BookOpenIcon,
         show: true,
-        run: () => choose(() => selectCatalog("", "", "")),
+        run: () => choose(() => selectCatalog()),
       },
       {
         id: "tour",
@@ -239,34 +239,45 @@ export function CommandSearch() {
     }
 
     if (q) {
-      const subjectHits = SUBJECTS.filter((name) => hits(name, q));
       let subjectCount = 0;
-      for (const name of SUBJECTS) {
-        if (subjectCount >= 8) break;
-        if (hits(name, q)) {
+      for (const stageName of STAGES) {
+        if (hits(stageName, q) && subjectCount < 8) {
           next.push({
-            id: `subject-${name}`,
+            id: `stage-${stageName}`,
             group: "学科",
-            title: name,
-            hint: "学科",
+            title: stageName,
+            hint: "学段",
             icon: BookOpenIcon,
-            run: () => choose(() => selectCatalog(name, "", "")),
+            run: () => choose(() => selectCatalog(stageName)),
           });
           subjectCount += 1;
         }
-        for (const grade of SUBJECT_GRADES[name]) {
+        for (const name of Object.keys(CATALOG[stageName])) {
           if (subjectCount >= 8) break;
-          if (!hits(grade, q)) continue;
-          if (subjectHits.length > 0 && !subjectHits.includes(name)) continue;
-          next.push({
-            id: `grade-${name}-${grade}`,
-            group: "学科",
-            title: `${name} · ${grade}`,
-            hint: "年级",
-            icon: BookOpenIcon,
-            run: () => choose(() => selectCatalog(name, grade, "")),
-          });
-          subjectCount += 1;
+          if (hits(name, q)) {
+            next.push({
+              id: `subject-${stageName}-${name}`,
+              group: "学科",
+              title: `${stageName} · ${name}`,
+              hint: "学科",
+              icon: BookOpenIcon,
+              run: () => choose(() => selectCatalog(stageName, name)),
+            });
+            subjectCount += 1;
+          }
+          for (const grade of CATALOG[stageName][name]) {
+            if (subjectCount >= 8) break;
+            if (!hits(grade, q)) continue;
+            next.push({
+              id: `grade-${stageName}-${name}-${grade}`,
+              group: "学科",
+              title: `${stageName} · ${name} · ${grade}`,
+              hint: "年级",
+              icon: BookOpenIcon,
+              run: () => choose(() => selectCatalog(stageName, name, grade)),
+            });
+            subjectCount += 1;
+          }
         }
       }
 
@@ -283,7 +294,7 @@ export function CommandSearch() {
           title: book.publisher,
           hint: "出版社",
           icon: BookOpenIcon,
-          run: () => choose(() => selectCatalog("", "", book.publisher)),
+          run: () => choose(() => selectCatalog("", "", "", book.publisher)),
         });
         subjectCount += 1;
         if ([...seen].filter((name) => hits(name, q)).length >= 4) break;

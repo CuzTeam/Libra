@@ -5,6 +5,7 @@
  */
 
 export interface TextbookQuery {
+  stage?: string | null;
   subject?: string | null;
   grade?: string | null;
   publisher?: string | null;
@@ -18,7 +19,7 @@ const SUBJECTS: [string, string][] = [
   ["english", "英语"],
   ["physics", "物理"],
   ["chemistry", "化学"],
-  ["biology", "生物"],
+  ["biology", "生物学"],
   ["history", "历史"],
   ["geography", "地理"],
   ["atlas", "地理图册"],
@@ -35,13 +36,35 @@ const SUBJECTS: [string, string][] = [
   ["french", "法语"],
   ["spanish", "西班牙语"],
   ["infotech", "信息技术"],
+  ["ict", "信息科技"],
   ["technology", "通用技术"],
+  ["art-music", "艺术·音乐"],
+  ["art-fine", "艺术·美术"],
+  ["art-performance", "艺术·舞蹈/影视/戏剧"],
+  ["calligraphy", "语文·书法练习指导"],
+  ["life-chinese", "生活语文"],
+  ["life-math", "生活数学"],
+  ["life-skills", "生活适应"],
+  ["communication", "沟通与交往"],
+  ["rhythm", "律动"],
+  ["crafts", "美工"],
+  ["world-history", "世界历史"],
+  ["china-history", "中国历史"],
+  ["english-g3", "英语（三年级起点）"],
+];
+
+const STAGES: [string, string][] = [
+  ["primary", "小学"],
+  ["junior", "初中"],
+  ["primary-54", "小学（五•四学制）"],
+  ["junior-54", "初中（五•四学制）"],
+  ["senior", "高中"],
+  ["special", "特殊教育"],
 ];
 
 const SUBJECT_EXTRA: Record<string, string> = {
   mathematics: "数学",
   yuwen: "语文",
-  bio: "生物",
   geo: "地理",
   politics: "道德与法治",
   morality: "道德与法治",
@@ -54,7 +77,7 @@ const SUBJECT_EXTRA: Record<string, string> = {
   fr: "法语",
   es: "西班牙语",
   it: "信息技术",
-  "生物学": "生物",
+  bio: "生物学",
 };
 
 const GRADES: [string, string][] = [
@@ -71,6 +94,15 @@ const GRADES: [string, string][] = [
   ["g11", "高二"],
   ["g12", "高三"],
   ["hs", "高中"],
+  ["reader", "学生读本"],
+  ["teacher", "教师用书"],
+  ["ai", "人工智能专册"],
+  ["china-history", "中国历史"],
+  ["world-history", "世界历史"],
+  ["band-12", "一至二年级"],
+  ["band-34", "三至四年级"],
+  ["band-56", "五至六年级"],
+  ["band-79", "七至九年级"],
 ];
 
 const GRADE_EXTRA: Record<string, string> = {
@@ -311,6 +343,7 @@ const PUBLISHERS: [string, string][] = [
 ];
 
 const QUALIFIERS: Record<string, keyof TextbookQuery> = {
+  stage: "stage",
   subject: "subject",
   subj: "subject",
   grade: "grade",
@@ -337,6 +370,10 @@ function tagFor(table: [string, string][], name: string): string {
     if (label === trimmed || tag === trimmed.toLowerCase()) return tag;
   }
   return trimmed;
+}
+
+export function canonicalStage(value: string): string {
+  return lookup(STAGES, {}, value);
 }
 
 export function canonicalSubject(value: string): string {
@@ -381,6 +418,7 @@ export function subjectMatches(bookSubject: string, query: string): boolean {
 
 export function normalizeQuery(input: TextbookQuery): TextbookQuery {
   return {
+    stage: input.stage ? canonicalStage(input.stage) : null,
     subject: input.subject ? canonicalSubject(input.subject) : null,
     grade: input.grade ? canonicalGrade(input.grade) : null,
     publisher: input.publisher ? canonicalPublisher(input.publisher) : null,
@@ -458,6 +496,7 @@ function qualifier(key: string, value: string): string {
 export function formatQuery(input: TextbookQuery): string {
   const query = normalizeQuery(input);
   const parts: string[] = [];
+  if (query.stage) parts.push(qualifier("stage", tagFor(STAGES, query.stage)));
   if (query.subject) parts.push(qualifier("subject", tagFor(SUBJECTS, query.subject)));
   if (query.grade) parts.push(qualifier("grade", tagFor(GRADES, query.grade)));
   if (query.volume) parts.push(qualifier("volume", tagFor(VOLUMES, query.volume)));

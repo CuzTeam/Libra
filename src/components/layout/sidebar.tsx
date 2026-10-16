@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
 import { CommandSearch } from "@/components/command-search";
-import { OPEN_ABOUT_EVENT, SUBJECT_GRADES, SUBJECTS } from "@/lib/subjects";
+import { CATALOG, OPEN_ABOUT_EVENT, STAGES } from "@/lib/subjects";
 import { startTour } from "@/lib/tour";
 import {
   BookOpenIcon,
@@ -159,65 +159,85 @@ function AnimatedSub({ open, children }: { open: boolean; children: React.ReactN
 
 function CatalogNav() {
   const {
-    subject, grade, publisher,
-    setSubject, setGrade, setPublisher,
+    stage, subject, grade, publisher,
+    setStage, setSubject, setGrade, setPublisher,
     publishers,
   } = useApp();
-  const grades = subject ? SUBJECT_GRADES[subject] || [] : [];
 
   return (
     <SidebarGroup id="tour-subjects">
       <SidebarGroupLabel>教材</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {SUBJECTS.map((name) => (
-            <SidebarMenuItem key={name}>
-              <SidebarMenuButton
-                isActive={subject === name}
-                onClick={() => setSubject(name)}
-              >
-                {name}
-              </SidebarMenuButton>
-              <AnimatedSub open={subject === name && grades.length > 0}>
-                <SidebarMenuSub>
-                  {grades.map((value) => (
-                    <SidebarMenuSubItem key={value}>
-                      <SidebarMenuSubButton
-                        isActive={grade === value}
-                        onClick={() => setGrade(value)}
-                      >
-                        {value}
-                      </SidebarMenuSubButton>
-                      <AnimatedSub open={grade === value && publishers.length > 0}>
-                        <SidebarMenuSub>
-                          <SidebarMenuSubItem>
-                            <SidebarMenuSubButton
-                              isActive={publisher === ""}
-                              onClick={() => setPublisher("")}
-                              size="sm"
-                            >
-                              全部出版社
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                          {publishers.map((name) => (
-                            <SidebarMenuSubItem key={name}>
-                              <SidebarMenuSubButton
-                                isActive={publisher === name}
-                                onClick={() => setPublisher(publisher === name ? "" : name)}
-                                size="sm"
-                              >
-                                {name}
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </AnimatedSub>
-                    </SidebarMenuSubItem>
-                  ))}
-                </SidebarMenuSub>
-              </AnimatedSub>
-            </SidebarMenuItem>
-          ))}
+          {STAGES.map((stageName) => {
+            const subjects = Object.keys(CATALOG[stageName]);
+            return (
+              <SidebarMenuItem key={stageName}>
+                <SidebarMenuButton
+                  isActive={stage === stageName && !subject}
+                  onClick={() => setStage(stageName)}
+                >
+                  {stageName}
+                </SidebarMenuButton>
+                <AnimatedSub open={stage === stageName}>
+                  <SidebarMenuSub>
+                    {subjects.map((name) => {
+                      const grades = CATALOG[stageName][name];
+                      return (
+                        <SidebarMenuSubItem key={name}>
+                          <SidebarMenuSubButton
+                            isActive={subject === name}
+                            onClick={() => setSubject(name)}
+                          >
+                            {name}
+                          </SidebarMenuSubButton>
+                          <AnimatedSub open={subject === name && grades.length > 0}>
+                            <SidebarMenuSub>
+                              {grades.map((value) => (
+                                <SidebarMenuSubItem key={value}>
+                                  <SidebarMenuSubButton
+                                    isActive={grade === value}
+                                    onClick={() => setGrade(value)}
+                                    size="sm"
+                                  >
+                                    {value}
+                                  </SidebarMenuSubButton>
+                                  <AnimatedSub open={grade === value && publishers.length > 0}>
+                                    <SidebarMenuSub>
+                                      <SidebarMenuSubItem>
+                                        <SidebarMenuSubButton
+                                          isActive={publisher === ""}
+                                          onClick={() => setPublisher("")}
+                                          size="sm"
+                                        >
+                                          全部出版社
+                                        </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                      {publishers.map((publisherName) => (
+                                        <SidebarMenuSubItem key={publisherName}>
+                                          <SidebarMenuSubButton
+                                            isActive={publisher === publisherName}
+                                            onClick={() => setPublisher(publisher === publisherName ? "" : publisherName)}
+                                            size="sm"
+                                          >
+                                            {publisherName}
+                                          </SidebarMenuSubButton>
+                                        </SidebarMenuSubItem>
+                                      ))}
+                                    </SidebarMenuSub>
+                                  </AnimatedSub>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </AnimatedSub>
+                        </SidebarMenuSubItem>
+                      );
+                    })}
+                  </SidebarMenuSub>
+                </AnimatedSub>
+              </SidebarMenuItem>
+            );
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

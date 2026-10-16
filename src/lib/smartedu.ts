@@ -41,6 +41,7 @@ export class SmartEduError extends Error {
 export interface Textbook {
   id: string;
   title: string;
+  stage: string;
   subject: string;
   grade: string;
   publisher: string;
@@ -237,6 +238,7 @@ function parseTextbook(raw: Record<string, unknown>): Textbook {
   return {
     id: raw.id as string,
     title,
+    stage: tags["zxxxd"] || "",
     subject: tags["zxxxk"] || "",
     grade: tags["zxxnj"] || "",
     publisher: tags["zxxbb"] || "",
