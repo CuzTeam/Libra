@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { notifyError, notifySuccess, notifyWarning } from "@/lib/notify";
-import { logWarn } from "@/lib/log";
+import { notifySuccess, notifyWarning } from "@/lib/notify";
+import { logError, logWarn } from "@/lib/log";
 import {
   clearCredential,
   isCredentialExpired,
@@ -24,12 +24,15 @@ interface AppState {
   books: Book[];
   loading: boolean;
   settling: boolean;
+  /** The last catalog read failed and nothing is on screen to show for it. */
+  booksError: boolean;
   publishers: string[];
   setStage: (stage: string) => void;
   setSubject: (subject: string) => void;
   setGrade: (grade: string) => void;
   setPublisher: (publisher: string) => void;
   selectCatalog: (stage?: string, subject?: string, grade?: string, publisher?: string) => void;
+  retryBooks: () => void;
   login: (credential: Credential) => void;
   logout: () => void;
   handleAuthExpired: () => void;
@@ -93,6 +96,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [settling, setSettling] = useState(false);
+  const [booksError, setBooksError] = useState(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const cache = useRef(new Map<string, Book[]>());
 
@@ -135,6 +139,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setLoading(true);
+    setBooksError(false);
     const q = formatQuery({ stage: nextStage, subject: s, grade: g });
     try {
       const resp = await fetch(`/api/books${q ? `?${new URLSearchParams({ q })}` : ""}`);
@@ -144,9 +149,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       cache.current.set(key, data);
       setBooks(data);
+      setBooksError(false);
     } catch (e: unknown) {
-      notifyError("books", "教材列表加载失败，请稍后重试", e);
+      // The failure stays where the list is, with a retry; a toast would leave
+      // with the reason after four seconds.
+      logError("books", "catalog fetch failed", e);
       setBooks([]);
+      setBooksError(true);
     } finally {
       setLoading(false);
     }
@@ -272,6 +281,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loggedIn = credential !== null;
 
+  function retryBooks() {
+    cache.current.delete(`${stage}|${subject}|${grade}`);
+    void fetchBooks(stage, subject, grade);
+  }
+
   const publishers = subject
     ? [...new Set(books.map((b) => b.publisher).filter(Boolean))].sort()
     : [];
@@ -288,12 +302,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       books,
       loading,
       settling,
+      booksError,
       publishers,
       setStage,
       setSubject,
       setGrade,
       setPublisher,
       selectCatalog,
+      retryBooks,
       login,
       logout,
       handleAuthExpired,
