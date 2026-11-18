@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   BookOpenIcon,
@@ -19,6 +18,7 @@ import { useApp } from "@/components/app-context";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useTheme } from "@/components/theme-provider";
 import { coverStatic } from "@/lib/cover-url";
+import { Modal } from "@/components/ui/modal";
 import { CATALOG, OPEN_ABOUT_EVENT, STAGES } from "@/lib/subjects";
 import { startTour } from "@/lib/tour";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,6 @@ export function CommandSearch() {
   const { theme, setTheme } = useTheme();
   const { loggedIn, books, selectCatalog, logout } = useApp();
   const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [catalog, setCatalog] = useState<CatalogBook[] | null>(catalogCache);
@@ -97,7 +96,6 @@ export function CommandSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const wasOpen = useRef(false);
 
   const isDark = mounted && (theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
 
@@ -120,25 +118,9 @@ export function CommandSearch() {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      setShown(true);
-      setQuery("");
-      setActive(0);
-      return;
-    }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setShown(false);
-      return;
-    }
-    const timer = setTimeout(() => setShown(false), 150);
-    return () => clearTimeout(timer);
-  }, [open]);
-
-  useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
+    setQuery("");
+    setActive(0);
   }, [open]);
 
   useEffect(() => {
@@ -150,18 +132,6 @@ export function CommandSearch() {
     );
     return () => { cancel = true; };
   }, [open]);
-
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true;
-      return;
-    }
-    if (wasOpen.current) triggerRef.current?.focus();
-  }, [open]);
-
-  function close() {
-    setOpen(false);
-  }
 
   function choose(run: () => void) {
     setOpen(false);
@@ -346,7 +316,7 @@ export function CommandSearch() {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      close();
+      setOpen(false);
       return;
     }
     if (event.key === "ArrowDown") {
@@ -366,6 +336,8 @@ export function CommandSearch() {
   }
 
   const groups = ["功能", "学科", "教材"] as const;
+  const optionId = (id: string) => `cmd-option-${id}`;
+  const activeOptionId = items[active] ? optionId(items[active].id) : undefined;
   let cursor = -1;
 
   return (
@@ -385,21 +357,15 @@ export function CommandSearch() {
         </kbd>
       </button>
 
-      {shown && createPortal(
-        <div className="fixed inset-0 z-[80]" data-state={open ? "open" : "closed"}>
-          <div
-            className="search-backdrop absolute inset-0 bg-black/45 backdrop-blur-md"
-            data-state={open ? "open" : "closed"}
-            onClick={close}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="搜索"
-            data-state={open ? "open" : "closed"}
-            className="search-panel absolute left-1/2 top-3 flex max-h-[min(40rem,calc(100svh-1.5rem))] w-[min(40rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl sm:top-[14vh]"
-            onClick={(event) => event.stopPropagation()}
-          >
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="搜索"
+        description="搜索功能、学科或教材"
+        placement="top"
+        initialFocus={inputRef}
+        className="max-h-[min(40rem,calc(100svh-1.5rem))] w-[min(40rem,calc(100%-1.5rem))] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl"
+      >
             <div className="flex items-center gap-2 border-b px-3">
               <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
               <input
@@ -407,12 +373,23 @@ export function CommandSearch() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={onInputKey}
+                role="combobox"
+                aria-expanded
+                aria-controls="cmd-list"
+                aria-autocomplete="list"
+                aria-activedescendant={activeOptionId}
                 placeholder="搜索功能或教材..."
                 className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
 
-            <div ref={listRef} className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+            <div
+              ref={listRef}
+              id="cmd-list"
+              role="listbox"
+              aria-label="搜索结果"
+              className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+            >
               {items.length === 0 ? (
                 <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                   {catalogError && query ? "教材搜索暂不可用" : "没有找到相关结果"}
@@ -421,8 +398,8 @@ export function CommandSearch() {
                 const rows = items.filter((item) => item.group === group);
                 if (rows.length === 0) return null;
                 return (
-                  <div key={group} className="mb-1">
-                    <p className="px-2 py-1.5 text-xs text-muted-foreground">{group}</p>
+                  <div key={group} role="group" aria-label={group} className="mb-1">
+                    <p aria-hidden className="px-2 py-1.5 text-xs text-muted-foreground">{group}</p>
                     {rows.map((item) => {
                       cursor += 1;
                       const index = cursor;
@@ -431,6 +408,7 @@ export function CommandSearch() {
                         <button
                           key={item.id}
                           type="button"
+                          id={optionId(item.id)}
                           role="option"
                           aria-selected={selected}
                           data-active={selected ? "true" : "false"}
@@ -473,10 +451,7 @@ export function CommandSearch() {
               <span className="hidden sm:inline">esc 关闭</span>
               <span className="sm:hidden">点击空白处关闭</span>
             </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+      </Modal>
     </>
   );
 }

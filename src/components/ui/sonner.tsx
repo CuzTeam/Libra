@@ -10,8 +10,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   useEffect(() => {
     function handlePointerDown(e: PointerEvent) {
-      const toastEl = (e.target as HTMLElement).closest("[data-sonner-toast]");
+      const target = e.target as HTMLElement;
+      const toastEl = target.closest("[data-sonner-toast]");
       if (!toastEl) return;
+      // A toast that offers a choice (undo, retry, cancel) must survive the
+      // press that lands on that choice, or the button would never receive it.
+      if (target.closest("button, a, input, select, textarea, [role='button']")) return;
       toast.dismiss();
     }
     document.addEventListener("pointerdown", handlePointerDown);
