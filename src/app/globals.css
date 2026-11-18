@@ -46,6 +46,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Motion: one curve per role, never the CSS default `ease`. */
+  --ease-craft-out: cubic-bezier(0, 0, 0.58, 1);
+  --ease-craft-strong: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-craft-in: cubic-bezier(0.42, 0, 1, 1);
+  --ease-craft-inout: cubic-bezier(0.42, 0, 0.58, 1);
+  --ease-craft-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 :root {
@@ -127,43 +134,6 @@
   height: 0;
 }
 
-@keyframes search-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes search-backdrop-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-@keyframes search-panel-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes search-panel-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(8px) scale(0.98); }
-}
-
-.search-backdrop[data-state="open"] {
-  animation: search-backdrop-in 180ms ease-out both;
-}
-.search-backdrop[data-state="closed"] {
-  animation: search-backdrop-out 140ms ease-in both;
-}
-.search-panel[data-state="open"] {
-  animation: search-panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.search-panel[data-state="closed"] {
-  animation: search-panel-out 140ms ease-in both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-backdrop,
-  .search-panel {
-    animation: none;
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -173,6 +143,226 @@
   }
   html {
     @apply font-sans;
+  }
+
+  /* Typography switches. Every rule is progressive enhancement. */
+  h1,
+  h2,
+  h3,
+  [data-slot="card-title"] {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Han text: a thin gap against Latin and digits, and no half-width
+     blank in front of an opening bracket at the start of a line. */
+  :lang(zh) {
+    text-autospace: normal;
+  }
+  :lang(zh) h1,
+  :lang(zh) h2,
+  :lang(zh) h3,
+  :lang(zh) p {
+    text-spacing-trim: trim-start;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Loading: one band crossing the whole grid, not one pulse per card.
+--------------------------------------------------------------------------- */
+@keyframes skeleton-band {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+
+.skeleton-band {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 0.7) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: skeleton-band 1.2s linear infinite;
+}
+.dark .skeleton-band {
+  background-image: linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 0.07) 50%, transparent 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-band {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Cards fade into their place, 40ms apart, after the list arrives. */
+@keyframes card-in {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.book-enter {
+  animation: card-in 200ms var(--ease-craft-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-enter {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Book cards (tip 006). At rest a card is exactly the flat card it is today;
+   hover or keyboard focus turns the face toward the viewer and the page block
+   behind it shows through. Only transform and opacity animate.
+   Tune with --book-angle / --book-lift; the page count lives in book-card.tsx.
+--------------------------------------------------------------------------- */
+.book-shelf {
+  --book-angle: 32deg;
+  --book-lift: 10px;
+  position: relative;
+  perspective: 1100px;
+  perspective-origin: 30% 50%;
+}
+.book-stack {
+  position: relative;
+  block-size: 100%;
+  transform-style: preserve-3d;
+}
+.book-face {
+  position: relative;
+  transform-origin: left center;
+  transform: translateZ(0.6px) rotateY(0deg);
+  transition: transform 420ms cubic-bezier(0.3, 1.2, 0.5, 1);
+  backface-visibility: hidden;
+}
+.book-page {
+  position: absolute;
+  pointer-events: none;
+  border-radius: calc(var(--radius-xl) - 5px);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transform: translateZ(-2px) rotateY(0deg);
+  transition: transform 420ms cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.book-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 55%);
+}
+.book-page-lines {
+  position: absolute;
+  inset: 18px 16px auto 20px;
+  display: grid;
+  gap: 7px;
+}
+.book-page-lines span {
+  display: block;
+  block-size: 5px;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--muted-foreground) 28%, transparent);
+}
+.book-shadow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--radius-xl);
+  opacity: 1;
+  transition: opacity 300ms var(--ease-craft-out), transform 420ms cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.book-shadow-contact {
+  inset: 58% 4px -2px 4px;
+  background-color: rgb(0 0 0 / 0.2);
+  filter: blur(4px);
+  z-index: -1;
+}
+.book-shadow-ambient {
+  inset: 46% 8px -8px 8px;
+  background-color: rgb(0 0 0 / 0.1);
+  filter: blur(14px);
+  z-index: -1;
+}
+.book-shadow-open {
+  opacity: 0;
+}
+.book-shadow-open-contact {
+  inset: 62% 2px -4px 2px;
+  background-color: rgb(0 0 0 / 0.18);
+  filter: blur(12px);
+  transform: translateY(6px);
+  z-index: -1;
+}
+.book-shadow-open-ambient {
+  inset: 50% 6px -18px 6px;
+  background-color: rgb(0 0 0 / 0.09);
+  filter: blur(30px);
+  transform: translateY(12px);
+  z-index: -1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-shelf:hover {
+    z-index: 2;
+  }
+  .book-shelf:hover .book-face,
+  .book-shelf:focus-visible .book-face {
+    transform: translateZ(var(--book-lift)) rotateY(calc(-1 * var(--book-angle)));
+  }
+  .book-shelf:hover .book-page,
+  .book-shelf:focus-visible .book-page {
+    transform: translateZ(-2px) rotateY(calc(-1 * var(--book-angle) * 0.16));
+  }
+  .book-shelf:hover .book-shadow-open,
+  .book-shelf:focus-visible .book-shadow-open {
+    opacity: 1;
+  }
+  .book-shelf:hover .book-shadow-rest,
+  .book-shelf:focus-visible .book-shadow-rest {
+    opacity: 0;
+  }
+}
+
+/* Pages fan from the inside out: they leave last, arrive first. */
+.book-shelf:hover .book-page {
+  transition-delay: calc(var(--page, 0) * 28ms);
+}
+.book-shelf .book-page {
+  transition-delay: calc((3 - var(--page, 0)) * 24ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-face,
+  .book-page,
+  .book-shadow {
+    transition-duration: 150ms;
+  }
+  .book-shelf:hover .book-face,
+  .book-shelf:focus-visible .book-face {
+    transform: translateY(calc(-1 * var(--book-lift) * 0.2));
+  }
+  .book-shelf:hover .book-page,
+  .book-shelf:focus-visible .book-page {
+    transform: none;
+  }
+}
+
+@media (hover: none) {
+  .book-shelf:active .book-face {
+    transform: translateY(1px);
+  }
+}
+
+[data-sonner-toast][data-removed="true"] {
+  animation: toast-out 200ms var(--ease-craft-in) forwards;
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(-8px);
   }
 }
 
@@ -187,17 +377,127 @@
   }
 }
 
-[data-sonner-toast][data-removed="true"] {
-  animation: toast-out 200ms ease-out forwards;
+/* ---------------------------------------------------------------------------
+   Tour (driver.js). Third-party glue only: it borrows our font, surfaces,
+   radii and buttons so the first overlay a new user meets is ours.
+   Selectors are doubled so they win over driver.css without !important.
+--------------------------------------------------------------------------- */
+.driver-popover.libra-tour-popover {
+  --driver-popover-font-family: var(--font-sans);
+  max-width: min(22rem, calc(100vw - 2rem));
+  min-width: 17rem;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.05);
+  z-index: 71;
 }
+.driver-popover.libra-tour-popover .driver-popover-title {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--popover-foreground);
+}
+.driver-popover.libra-tour-popover .driver-popover-description {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.driver-popover.libra-tour-popover .driver-popover-progress-text {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.driver-popover.libra-tour-popover .driver-popover-close-btn {
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+  border-radius: var(--radius-sm);
+}
+.driver-popover.libra-tour-popover .driver-popover-close-btn:hover,
+.driver-popover.libra-tour-popover .driver-popover-close-btn:focus-visible {
+  color: var(--foreground);
+  background-color: var(--muted);
+}
+.driver-popover.libra-tour-popover .driver-popover-footer {
+  margin-top: 14px;
+  gap: 8px;
+}
+.driver-popover.libra-tour-popover .driver-popover-footer-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: min(var(--radius-md), 12px);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1;
+  transition: background-color 150ms var(--ease-craft-out), border-color 150ms var(--ease-craft-out);
+}
+.driver-popover.libra-tour-popover .driver-popover-footer-btn:hover,
+.driver-popover.libra-tour-popover .driver-popover-footer-btn:focus-visible {
+  background-color: var(--muted);
+}
+.driver-popover.libra-tour-popover .driver-popover-footer-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.driver-popover.libra-tour-popover .driver-popover-next-btn {
+  border-color: transparent;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.driver-popover.libra-tour-popover .driver-popover-next-btn:hover,
+.driver-popover.libra-tour-popover .driver-popover-next-btn:focus-visible {
+  background-color: color-mix(in oklch, var(--primary) 88%, var(--background));
+}
+.driver-popover.libra-tour-popover .driver-popover-skip-btn {
+  all: unset;
+  cursor: pointer;
+  margin-inline-end: auto;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  padding: 0 2px;
+}
+.driver-popover.libra-tour-popover .driver-popover-skip-btn:hover,
+.driver-popover.libra-tour-popover .driver-popover-skip-btn:focus-visible {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.driver-popover.libra-tour-popover .driver-popover-arrow-side-left { border-right-color: var(--popover); }
+.driver-popover.libra-tour-popover .driver-popover-arrow-side-right { border-left-color: var(--popover); }
+.driver-popover.libra-tour-popover .driver-popover-arrow-side-top { border-bottom-color: var(--popover); }
+.driver-popover.libra-tour-popover .driver-popover-arrow-side-bottom { border-top-color: var(--popover); }
 
-@keyframes toast-out {
-  from {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.95) translateY(-8px);
+/* driver.js writes the overlay's z-index inline; !important is the only way to
+   put the tour under the app's own dialogs (z-80) instead of above everything. */
+html .driver-overlay {
+  z-index: 70 !important;
+  background-color: rgb(0 0 0 / 0.45) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .driver-fade .driver-overlay,
+  .driver-fade .driver-popover {
+    animation: none;
   }
 }
