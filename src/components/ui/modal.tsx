@@ -41,14 +41,14 @@ const Modal = ({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop
           data-slot="modal-backdrop"
-          className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-md transition-opacity duration-150 ease-craft-out data-ending-style:opacity-0 data-starting-style:opacity-0"
+          className="fixed inset-0 z-[80] overflow-hidden overscroll-contain bg-black/45 backdrop-blur-md transition-opacity duration-150 ease-craft-out data-ending-style:opacity-0 data-starting-style:opacity-0"
         />
         <DialogPrimitive.Popup
           data-slot="modal-popup"
           aria-modal="true"
           initialFocus={initialFocus}
           className={cn(
-            "fixed z-[80] flex flex-col outline-none",
+            "fixed z-[80] flex flex-col overscroll-contain outline-none",
             "transition-[opacity,scale] duration-200 ease-craft-out data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-ending-style:scale-[0.99] data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-craft-in",
             placement === "center"
               ? "left-1/2 top-1/2 w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2"
