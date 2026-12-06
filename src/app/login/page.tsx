@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,13 @@ import {
   isCredentialExpired,
   readCredential,
 } from "@/lib/auth";
+import {
+  authenticate,
+  createSession,
+  fetchCaptchaImage,
+  SmartEduAuthError,
+  type AuthSession,
+} from "@/lib/smartedu-auth";
 import { ArrowLeftIcon, BookOpenIcon } from "lucide-react";
 
 const SCOPE = "login";
@@ -20,38 +27,17 @@ const CODE_PATTERN = /^[a-zA-Z0-9]{4}$/;
 
 type Step = "credentials" | "captcha";
 
-interface LoginResponse {
-  error?: string;
-  captcha?: string;
-  need_captcha?: boolean;
-  retry?: "credentials" | "captcha";
-  access_token?: string;
-  mac_key?: string;
-}
-
 /** Only allow same-site paths as post-login redirect targets. */
 function safeRedirect(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
   return value;
 }
 
-async function postLogin(payload: Record<string, string>): Promise<{
-  ok: boolean;
-  status: number;
-  data: LoginResponse;
-}> {
-  const resp = await fetch("/api/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = (await resp.json().catch(() => ({}))) as LoginResponse;
-  return { ok: resp.ok, status: resp.status, data };
-}
-
 /**
- * Failures are reported as short toasts (the app alert layer) plus a console
- * entry — never as raw upstream text inside the page.
+ * The login handshake runs in the browser: the smartedu gateway rejects
+ * datacenter egress (the deployed server gets a 418 "系统升级维护" page), while
+ * the user's own network is accepted. Failures are reported as short toasts
+ * plus a console entry — never as raw upstream text inside the page.
  */
 function LoginCard() {
   const router = useRouter();
@@ -64,6 +50,7 @@ function LoginCard() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [captcha, setCaptcha] = useState("");
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
 
@@ -78,15 +65,22 @@ function LoginCard() {
     router.replace(redirect);
   }, [router, redirect]);
 
-  /** Ask the server for a fresh captcha image (and a fresh smartedu session). */
-  async function fetchCaptcha(): Promise<string | null> {
-    const { ok, status, data } = await postLogin({ phone: phone.trim(), password });
-    if (!ok || !data.captcha) {
-      notifyError(SCOPE, data.error || "获取验证码失败", `HTTP ${status}`);
-      return null;
+  /** Open a fresh smartedu session and load its captcha image. */
+  const loadCaptcha = useCallback(async (): Promise<boolean> => {
+    try {
+      const next = await createSession();
+      const image = await fetchCaptchaImage(next.session_id);
+      setSession(next);
+      setCaptcha(image);
+      setCode("");
+      setStep("captcha");
+      requestAnimationFrame(() => codeInputRef.current?.focus());
+      return true;
+    } catch (e: unknown) {
+      notifyError(SCOPE, "获取验证码失败，请稍后重试", describeError(e));
+      return false;
     }
-    return data.captcha;
-  }
+  }, []);
 
   async function handleCredentials() {
     if (!phone.trim() || !password) {
@@ -95,14 +89,7 @@ function LoginCard() {
     }
     setLoading(true);
     try {
-      const image = await fetchCaptcha();
-      if (!image) return;
-      setCaptcha(image);
-      setCode("");
-      setStep("captcha");
-      requestAnimationFrame(() => codeInputRef.current?.focus());
-    } catch (e: unknown) {
-      notifyError(SCOPE, "网络错误，请重试", describeError(e));
+      await loadCaptcha();
     } finally {
       setLoading(false);
     }
@@ -112,12 +99,7 @@ function LoginCard() {
     if (loading) return;
     setLoading(true);
     try {
-      const image = await fetchCaptcha();
-      if (!image) return;
-      setCaptcha(image);
-      setCode("");
-    } catch (e: unknown) {
-      notifyError(SCOPE, "网络错误，请重试", describeError(e));
+      await loadCaptcha();
     } finally {
       setLoading(false);
     }
@@ -125,38 +107,32 @@ function LoginCard() {
 
   async function submitCode(value: string) {
     if (loading || !CODE_PATTERN.test(value)) return;
+    if (!session) {
+      notifyWarning(SCOPE, "验证码已过期，请重新获取");
+      void refreshCaptcha();
+      return;
+    }
     setLoading(true);
     try {
-      const { ok, status, data } = await postLogin({
-        phone: phone.trim(),
-        password,
-        code: value,
-      });
-
-      if (ok && data.access_token && data.mac_key) {
-        login({ access_token: data.access_token, mac_key: data.mac_key });
-        notifySuccess(SCOPE, "登录成功");
-        router.replace(redirect);
-        return;
-      }
-
-      const message = data.error || "登录失败，请稍后重试";
-
-      if (data.need_captcha && data.captcha) {
+      const credential = await authenticate(session, phone.trim(), password, value);
+      login(credential);
+      notifySuccess(SCOPE, "登录成功");
+      router.replace(redirect);
+    } catch (e: unknown) {
+      if (e instanceof SmartEduAuthError && e.isCaptchaError) {
         // Wrong / expired captcha: show a new one and let the user retry.
-        setCaptcha(data.captcha);
-        setCode("");
-        notifyWarning(SCOPE, message);
-        requestAnimationFrame(() => codeInputRef.current?.focus());
+        notifyWarning(SCOPE, e.userMessage);
+        await loadCaptcha();
         return;
       }
-
-      if (data.retry === "credentials") {
+      if (e instanceof SmartEduAuthError && e.isCredentialError) {
         setStep("credentials");
       }
-      notifyError(SCOPE, message, `HTTP ${status}`);
-    } catch (e: unknown) {
-      notifyError(SCOPE, "网络错误，请重试", describeError(e));
+      notifyError(
+        SCOPE,
+        e instanceof SmartEduAuthError ? e.userMessage : "登录失败，请稍后重试",
+        describeError(e)
+      );
     } finally {
       setLoading(false);
     }

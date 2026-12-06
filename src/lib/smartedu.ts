@@ -1,14 +1,11 @@
 /**
- * Smartedu API logic — DES encryption, MAC signature, and API calls.
- * TypeScript port of the Python smartedu package.
+ * Smartedu server-side API logic — catalog lookups and the MAC signature used
+ * to download textbook files. The login handshake lives in `smartedu-auth.ts`
+ * and runs in the browser (see that module for why).
  */
 
 import crypto from "node:crypto";
-import CryptoJS from "crypto-js";
 
-export const APP_ID = "e5649925-441d-4a53-b525-51a2f1c4e0a8";
-const CONFUSE = "\xa3\xac\xa1\xa3fdjf,jkgfkl";
-const UC_GATEWAY = "https://uc-gateway.ykt.eduyun.cn";
 const CATALOG_VERSION_URL =
   "https://s-file-1.ykt.cbern.com.cn/zxx/ndrs/resources/tch_material/version/data_version.json";
 const DETAIL_URL_TEMPLATE =
@@ -17,25 +14,6 @@ const DETAIL_URL_TEMPLATE =
 export interface Credential {
   access_token: string;
   mac_key: string;
-}
-
-/**
- * Error raised by the smartedu gateway. `code`/`message` come from the
- * upstream body so callers can map them to a short user-facing message, while
- * `detail` keeps the raw payload for console logging only.
- */
-export class SmartEduError extends Error {
-  readonly code: string;
-  readonly status: number;
-  readonly detail: string;
-
-  constructor(code: string, message: string, status: number, detail: string) {
-    super(message || code);
-    this.name = "SmartEduError";
-    this.code = code;
-    this.status = status;
-    this.detail = detail;
-  }
 }
 
 export interface Textbook {
@@ -55,26 +33,7 @@ export interface TextbookDetail extends Textbook {
   pdf_url: string;
 }
 
-// --- Crypto ---
-
-export function desEncrypt(plaintext: string, key: string): string {
-  const keyWords = CryptoJS.enc.Utf8.parse(key.padEnd(8, "\0").slice(0, 8));
-  const data = CryptoJS.enc.Utf8.parse(plaintext);
-  const encrypted = CryptoJS.DES.encrypt(data, keyWords, {
-    mode: CryptoJS.mode.ECB,
-    padding: CryptoJS.pad.Pkcs7,
-  });
-  return encrypted.toString();
-}
-
-export function desDecrypt(cipherB64: string, key: string): string {
-  const keyWords = CryptoJS.enc.Utf8.parse(key.padEnd(8, "\0").slice(0, 8));
-  const decrypted = CryptoJS.DES.decrypt(cipherB64, keyWords, {
-    mode: CryptoJS.mode.ECB,
-    padding: CryptoJS.pad.Pkcs7,
-  });
-  return decrypted.toString(CryptoJS.enc.Utf8);
-}
+// --- Download signature ---
 
 export function generateNdAuth(
   credential: Credential,
@@ -91,103 +50,6 @@ export function generateNdAuth(
     .update(signString)
     .digest("base64");
   return `MAC id="${credential.access_token}",nonce="${nonce}",mac="${sig}"`;
-}
-
-// --- Login ---
-
-export async function createSession(): Promise<{
-  session_id: string;
-  session_key: string;
-}> {
-  const deviceId = generateDeviceId();
-  const resp = await fetch(`${UC_GATEWAY}/v1.1/sessions`, {
-    method: "POST",
-    headers: {
-      Origin: "https://auth.smartedu.cn",
-      "SDP-APP-ID": APP_ID,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ device_id: deviceId }),
-  });
-  if (!resp.ok) throw new Error(`Session creation failed: ${resp.status}`);
-  return resp.json();
-}
-
-export async function getCaptchaImage(sessionId: string): Promise<Buffer> {
-  const resp = await fetch(
-    `${UC_GATEWAY}/v1.1/sessions/${sessionId}/identify_code`,
-    {
-      headers: { Origin: "https://auth.smartedu.cn", "SDP-APP-ID": APP_ID },
-    }
-  );
-  if (!resp.ok) throw new Error(`Captcha fetch failed: ${resp.status}`);
-  return Buffer.from(await resp.arrayBuffer());
-}
-
-export async function authenticate(
-  sessionId: string,
-  sessionKey: string,
-  phone: string,
-  password: string,
-  captchaCode: string
-): Promise<Credential> {
-  const pwdMd5 = crypto
-    .createHash("md5")
-    .update(Buffer.from(password + CONFUSE, "latin1"))
-    .digest("hex");
-  const encName = desEncrypt(phone, sessionKey);
-  const encPwd = desEncrypt(pwdMd5, sessionKey);
-
-  const resp = await fetch(`${UC_GATEWAY}/v1.1/tokens`, {
-    method: "POST",
-    headers: {
-      Origin: "https://auth.smartedu.cn",
-      "SDP-APP-ID": APP_ID,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      session_id: sessionId,
-      login_name: encName,
-      password: encPwd,
-      identify_code: captchaCode,
-    }),
-  });
-  if (!resp.ok) {
-    const text = await resp.text();
-    let code = "";
-    let message = "";
-    try {
-      const parsed = JSON.parse(text) as { code?: string; message?: string };
-      code = parsed.code || "";
-      message = parsed.message || "";
-    } catch {
-      // Upstream returned a non-JSON body; keep the raw text in `detail`.
-    }
-    throw new SmartEduError(
-      code || `HTTP_${resp.status}`,
-      message,
-      resp.status,
-      text
-    );
-  }
-  const data = await resp.json();
-  return {
-    access_token: data.access_token,
-    mac_key: desDecrypt(data.mac_key, sessionKey),
-  };
-}
-
-function generateDeviceId(): string {
-  const uid = crypto.randomUUID();
-  const r = `Win10/Chrome147/${uid}`;
-  const md5Hex = crypto
-    .createHash("md5")
-    .update(Buffer.from(r + CONFUSE, "latin1"))
-    .digest("hex");
-  const checkChar = Buffer.from(md5Hex).toString("base64")[2];
-  return `${checkChar}w${r}`;
 }
 
 // --- Catalog ---

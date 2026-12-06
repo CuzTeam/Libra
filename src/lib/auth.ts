@@ -2,10 +2,9 @@
  * Client-side auth helpers.
  *
  * The smartedu access token is kept in localStorage under
- * `smartedu_credential` (legacy key). Auth related cookies — including the
- * short-lived login session used while the user solves the captcha — are
- * cleared together with it so that an expired login never leaves stale
- * credentials behind.
+ * `smartedu_credential` (legacy key). A short-lived login-session cookie was
+ * used by the old server-side login flow; it is no longer written, but kept in
+ * the cleanup list so upgrading users never keep a stale one around.
  */
 
 export interface Credential {
