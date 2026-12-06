@@ -191,6 +191,16 @@ export async function POST(req: NextRequest) {
     }
   } catch (e: unknown) {
     logError(SCOPE, "captcha session failed", e);
-    return NextResponse.json({ error: "获取验证码失败，请稍后重试" }, { status: 502 });
+    const cause = (e as { cause?: unknown }).cause;
+    const detail = [
+      e instanceof Error ? `${e.name}: ${e.message}` : String(e),
+      cause instanceof Error ? `cause: ${cause.name}: ${cause.message}` : cause ? `cause: ${String(cause)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
+    return NextResponse.json(
+      { error: "获取验证码失败，请稍后重试", upstream: detail },
+      { status: 502 }
+    );
   }
 }

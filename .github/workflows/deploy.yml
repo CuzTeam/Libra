@@ -56,6 +56,13 @@ jobs:
           url=$(vercel deploy --prebuilt --archive=tgz ${{ github.event_name == 'push' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+      - name: Probe preview login (temporary diagnostic)
+        if: github.event_name == 'pull_request'
+        run: |
+          vercel curl /api/login --deployment "${{ steps.deploy.outputs.url }}" --token=${{ secrets.VERCEL_TOKEN }} -y -- \
+            --request POST --header 'Content-Type: application/json' \
+            --data '{"phone":"13800138000","password":"x"}'
+
       - name: Comment Preview URL
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
