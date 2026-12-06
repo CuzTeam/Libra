@@ -58,8 +58,15 @@ jobs:
 
       - name: Probe preview login (temporary diagnostic)
         if: github.event_name == 'pull_request'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          vercel curl -y --token=${{ secrets.VERCEL_TOKEN }} --deployment "${{ steps.deploy.outputs.url }}" /api/login -- \
+          echo '--- diag (default region) ---'
+          vercel curl "${{ steps.deploy.outputs.url }}/api/diag" -- --include
+          echo '--- diag (preferred hkg1) ---'
+          vercel curl "${{ steps.deploy.outputs.url }}/api/diag-hkg" -- --include
+          echo '--- login ---'
+          vercel curl "${{ steps.deploy.outputs.url }}/api/login" -- \
             --request POST --header 'Content-Type: application/json' \
             --data '{"phone":"13800138000","password":"x"}' --include
 
