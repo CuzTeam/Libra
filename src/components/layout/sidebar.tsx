@@ -21,6 +21,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { useTheme } from "@/components/theme-provider";
 import { useApp } from "@/components/app-context";
 import { CommandSearch } from "@/components/command-search";
@@ -164,7 +165,7 @@ function AnimatedSub({ open, children }: { open: boolean; children: React.ReactN
 
   return (
     <div
-      className="grid transition-[grid-template-rows,opacity] duration-150"
+      className="grid transition-[grid-template-rows,opacity] duration-200 ease-craft-inout"
       style={{
         gridTemplateRows: expanded ? "1fr" : "0fr",
         opacity: expanded ? 1 : 0,
@@ -354,27 +355,47 @@ export function AppSidebar() {
         </SidebarFooter>
       </Sidebar>
 
-      {aboutOpen && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50" onClick={() => setAboutOpen(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-full max-w-sm shadow-xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center gap-3 mb-4">
-              <BookOpenIcon className="size-8" />
-              <div>
-                <h2 className="text-lg font-semibold">Libra</h2>
-                <p className="text-sm text-muted-foreground">不再为了获取教材而担忧</p>
-              </div>
-            </div>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <p>版本: 1.0.0</p>
-              <p>浏览和下载智慧教育平台教材</p>
-              <p>数据来源: 国家中小学智慧教育平台</p>
-            </div>
-            <Button variant="outline" className="w-full mt-4" onClick={() => setAboutOpen(false)}>
-              关闭
-            </Button>
+      <Modal
+        open={aboutOpen}
+        onOpenChange={setAboutOpen}
+        title="关于 Libra"
+        description="版本、用途和数据来源"
+        className="max-w-sm rounded-xl border bg-card p-6 text-card-foreground shadow-xl"
+      >
+        <div className="flex items-center gap-3">
+          <BookOpenIcon className="size-8" />
+          <div>
+            <h2 className="text-lg font-semibold">Libra</h2>
+            <p className="text-sm text-muted-foreground">不再为了获取教材而担忧</p>
           </div>
         </div>
-      )}
+        <dl className="mt-5 flex flex-col gap-2 text-sm">
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">版本</dt>
+            <dd className="tabular-nums">1.0.0</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">用途</dt>
+            <dd>浏览和下载教材</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">数据来源</dt>
+            <dd>
+              <a
+                href="https://basic.smartedu.cn/"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+              >
+                国家中小学智慧教育平台
+              </a>
+            </dd>
+          </div>
+        </dl>
+        <Button variant="outline" className="mt-5 w-full" onClick={() => setAboutOpen(false)}>
+          关闭
+        </Button>
+      </Modal>
     </>
   );
 }

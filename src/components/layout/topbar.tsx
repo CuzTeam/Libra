@@ -23,7 +23,7 @@ export function Topbar() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4">
       <SidebarTrigger />
-      <h1 className="truncate text-sm font-medium">{title}</h1>
+      <p className="truncate text-sm font-medium">{title}</p>
     </header>
   );
 }

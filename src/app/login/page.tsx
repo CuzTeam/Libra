@@ -157,12 +157,16 @@ function LoginCard() {
       {step === "credentials" ? (
         <div className="space-y-3">
           <Input
+            className="h-11 sm:h-9"
+            autoComplete="tel"
             placeholder="手机号"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
           <Input
+            className="h-11 sm:h-9"
             type="password"
+            autoComplete="current-password"
             placeholder="密码"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -172,13 +176,13 @@ function LoginCard() {
             <Button
               variant="outline"
               onClick={() => router.push("/")}
-              className="flex-1"
+              className="h-11 flex-1 sm:h-9"
             >
               <ArrowLeftIcon data-icon="inline-start" />
               返回
             </Button>
-            <Button onClick={handleCredentials} disabled={loading} className="flex-1">
-              {loading ? "获取验证码..." : "下一步"}
+            <Button onClick={handleCredentials} disabled={loading} className="h-11 flex-1 sm:h-9">
+              {loading ? "获取验证码…" : "下一步"}
             </Button>
           </div>
         </div>
@@ -195,6 +199,8 @@ function LoginCard() {
             />
             <Input
               ref={codeInputRef}
+              className="h-11 sm:h-9"
+              inputMode="text"
               placeholder="请输入验证码"
               value={code}
               maxLength={4}
@@ -214,16 +220,16 @@ function LoginCard() {
                 setCode("");
               }}
               disabled={loading}
-              className="flex-1"
+              className="h-11 flex-1 sm:h-9"
             >
               返回
             </Button>
             <Button
               onClick={() => submitCode(code)}
               disabled={loading || code.length !== 4}
-              className="flex-1"
+              className="h-11 flex-1 sm:h-9"
             >
-              {loading ? "登录中..." : "登录"}
+              {loading ? "登录中…" : "登录"}
             </Button>
           </div>
         </div>
@@ -236,7 +242,25 @@ export default function LoginPage() {
   return (
     <div className="flex flex-1 items-center justify-center bg-muted/30 p-4">
       <Suspense
-        fallback={<Skeleton className="h-72 w-full max-w-sm rounded-xl" />}
+        fallback={
+          <div className="w-full max-w-sm rounded-xl border bg-background p-6 shadow-sm">
+            <div className="mb-6 flex items-center gap-3">
+              <Skeleton className="size-8 rounded-md" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            </div>
+            <div className="space-y-3">
+              <Skeleton className="h-11 w-full rounded-lg" />
+              <Skeleton className="h-11 w-full rounded-lg" />
+              <div className="flex gap-2 pt-2">
+                <Skeleton className="h-11 flex-1 rounded-lg" />
+                <Skeleton className="h-11 flex-1 rounded-lg" />
+              </div>
+            </div>
+          </div>
+        }
       >
         <LoginCard />
       </Suspense>

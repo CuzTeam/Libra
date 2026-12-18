@@ -50,12 +50,17 @@ export async function GET(
     }
 
     logInfo(SCOPE, "streaming pdf", id);
-    return new NextResponse(pdfResp.body, {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${id}.pdf"`,
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${id}.pdf"`,
+      "Cache-Control": "no-store",
+    };
+    // Forward the length when the file server sends one: the client turns it
+    // into a real percentage instead of an indeterminate bar.
+    const length = pdfResp.headers.get("content-length");
+    if (length) headers["Content-Length"] = length;
+
+    return new NextResponse(pdfResp.body, { headers });
   } catch (e: unknown) {
     logError(SCOPE, "pdf fetch failed", id, e);
     return NextResponse.json(
